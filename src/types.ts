@@ -46,13 +46,20 @@ export type CompanionId = 'uno' | 'jeje';
 
 export type OutfitId = 'almamater' | 'kaus' | 'hoodie' | 'kemeja';
 
-export type AvatarAccentId = 'green' | 'gold' | 'cream' | 'sage' | 'crimson';
+export type AvatarAccentId = 'teal' | 'kuning' | 'krem' | 'hijau' | 'merah';
+
+export type AlmetPresetId = 'teal' | 'kuning' | 'teal-kuning';
+
+export type AlmetOpenMode = 'ditutup' | 'dibuka';
 
 export interface UserProfile {
   onboardingDone: boolean;
   companion: CompanionId;
   outfit: OutfitId;
   accentColor?: AvatarAccentId;
+  almetPreset?: AlmetPresetId;
+  almetOpenMode?: AlmetOpenMode;
+  hasLanyard?: boolean;
   updatedAt: string;
 }
 
@@ -147,4 +154,59 @@ export interface SearchResultItem {
   lokasi: Lokasi;
   score: number;
   matchedText: string | null;
+}
+
+export type GpsMode = 'akurat' | 'seimbang' | 'hemat-baterai';
+
+export type GpsSmoothingLevel = 'mati' | 'ringan' | 'sedang';
+
+export type GpsDistanceUnit = 'otomatis' | 'meter';
+
+export type GpsStatus =
+  | 'idle'
+  | 'prompting'
+  | 'requesting'
+  | 'active'
+  | 'weak'
+  | 'lost'
+  | 'out-of-campus'
+  | 'denied'
+  | 'unavailable'
+  | 'timeout'
+  | 'simulating';
+
+export type GpsPermissionState = 'granted' | 'prompt' | 'denied' | 'unsupported';
+
+export interface GpsPosition {
+  lat: number;
+  lng: number;
+  accuracy: number;
+  speed: number | null;
+  heading: number | null;
+  timestamp: number;
+  rawLat?: number;
+  rawLng?: number;
+}
+
+export interface GpsSettings {
+  mode: GpsMode;
+  weakThresholdMeters: number; // 10..100, default 50
+  minDistanceMeters: number; // 1..10, default 2
+  smoothing: GpsSmoothingLevel;
+  snapToRoute: boolean;
+  followCamera: boolean;
+  showAccuracyCircle: boolean;
+  wakeLock: boolean;
+  compassHeading: boolean;
+  distanceUnit: GpsDistanceUnit;
+}
+
+export interface GpsCampusConfig {
+  centerLat: number;
+  centerLng: number;
+  campusRadiusMeters: number;
+  defaultWeakThresholdMeters: number;
+  offRouteThresholdMeters: number;
+  arrivalRadiusMeters: number;
+  updatedAt: string;
 }

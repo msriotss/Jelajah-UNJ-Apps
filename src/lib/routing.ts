@@ -495,3 +495,175 @@ export function formatWalkingTimeId(seconds: number): string {
   const mins = Math.round(seconds / 60);
   return `${mins} menit`;
 }
+
+export function formatDistanceId(meters: number, unit: 'otomatis' | 'meter' = 'otomatis'): string {
+  const rounded = Math.max(0, Math.round(meters));
+  if (unit === 'otomatis' && rounded >= 1000) {
+    const km = (rounded / 1000).toFixed(1).replace('.', ',');
+    return `${km} km`;
+  }
+  return `${rounded} m`;
+}
+
+export function findNearestPointOnLatLngPolyline(
+  points: LatLngPoint[],
+  target: LatLngPoint,
+): {
+  point: LatLngPoint;
+  distanceMeters: number;
+  segmentIndex: number;
+  remainingMeters: number;
+} {
+  if (points.length === 0) {
+    return { point: target, distanceMeters: Infinity, segmentIndex: 0, remainingMeters: 0 };
+  }
+  if (points.length === 1) {
+    return {
+      point: points[0],
+      distanceMeters: haversineDistanceMeters(target.lat, target.lng, points[0].lat, points[0].lng),
+      segmentIndex: 0,
+      remainingMeters: 0,
+    };
+  }
+
+  // Proyeksi equirectangular lokal sekitar titik target (sangat akurat dalam radius beberapa km)
+  const cosLat = Math.cos((target.lat * Math.PI) / 180);
+  const metersPerDegLat = 111320;
+  const metersPerDegLng = 111320 * cosLat;
+
+  let bestDist = Infinity;
+  let bestPoint: LatLngPoint = points[0];
+  let bestSeg = 0;
+  let bestT = 0;
+
+  for (let i = 1; i < points.length; i += 1) {
+    const a = points[i - 1];
+    const b = points[i];
+    const ax = (a.lng - target.lng) * metersPerDegLng;
+    const ay = (a.lat - target.lat) * metersPerDegLat;
+    const bx = (b.lng - target.lng) * metersPerDegLng;
+    const by = (b.lat - target.lat) * metersPerDegLat;
+
+    const abx = bx - ax;
+    const aby = by - ay;
+    const lenSq = abx * abx + aby * aby;
+    const t = lenSq > 1e-8 ? Math.min(1, Math.max(0, -(ax * abx + ay * aby) / lenSq)) : 0;
+
+    const projX = ax + t * abx;
+    const projY = ay + t * aby;
+    const dist = Math.hypot(projX, projY);
+
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestSeg = i - 1;
+      bestT = t;
+      bestPoint = {
+        lat: a.lat + (b.lat - a.lat) * t,
+        lng: a.lng + (b.lng - a.lng) * t,
+      };
+    }
+  }
+
+  let remainingMeters = haversineDistanceMeters(
+    bestPoint.lat,
+    bestPoint.lng,
+    points[bestSeg + 1].lat,
+    points[bestSeg + 1].lng,
+  );
+  for (let i = bestSeg + 2; i < points.length; i += 1) {
+    remainingMeters += haversineDistanceMeters(
+      points[i - 1].lat,
+      points[i - 1].lng,
+      points[i].lat,
+      points[i].lng,
+    );
+  }
+  if (bestT >= 1 && bestSeg + 1 === points.length - 1) {
+    remainingMeters = 0;
+  }
+
+  return {
+    point: bestPoint,
+    distanceMeters: bestDist,
+    segmentIndex: bestSeg,
+    remainingMeters,
+  };
+}
+
+export function findNearestPointOnMapPolyline(
+  points: PolylinePoint[],
+  target: PolylinePoint,
+  metersPerMapUnit: number | null,
+): {
+  point: PolylinePoint;
+  distanceMapUnits: number;
+  distanceMeters: number | null;
+  segmentIndex: number;
+  remainingMapUnits: number;
+  remainingMeters: number | null;
+} {
+  if (points.length === 0) {
+    return {
+      point: target,
+      distanceMapUnits: Infinity,
+      distanceMeters: null,
+      segmentIndex: 0,
+      remainingMapUnits: 0,
+      remainingMeters: null,
+    };
+  }
+  if (points.length === 1) {
+    const dist = Math.hypot(target.x - points[0].x, target.y - points[0].y);
+    return {
+      point: points[0],
+      distanceMapUnits: dist,
+      distanceMeters: metersPerMapUnit ? dist * metersPerMapUnit : null,
+      segmentIndex: 0,
+      remainingMapUnits: 0,
+      remainingMeters: 0,
+    };
+  }
+
+  let bestDist = Infinity;
+  let bestPoint = points[0];
+  let bestSeg = 0;
+
+  for (let i = 1; i < points.length; i += 1) {
+    const a = points[i - 1];
+    const b = points[i];
+    const abx = b.x - a.x;
+    const aby = b.y - a.y;
+    const lenSq = abx * abx + aby * aby;
+    const t =
+      lenSq > 1e-8
+        ? Math.min(1, Math.max(0, ((target.x - a.x) * abx + (target.y - a.y) * aby) / lenSq))
+        : 0;
+    const px = a.x + t * abx;
+    const py = a.y + t * aby;
+    const dist = Math.hypot(target.x - px, target.y - py);
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestSeg = i - 1;
+      bestPoint = { x: px, y: py };
+    }
+  }
+
+  let remainingMapUnits = Math.hypot(
+    points[bestSeg + 1].x - bestPoint.x,
+    points[bestSeg + 1].y - bestPoint.y,
+  );
+  for (let i = bestSeg + 2; i < points.length; i += 1) {
+    remainingMapUnits += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+  }
+
+  const hasScale = metersPerMapUnit !== null && metersPerMapUnit > 0;
+  return {
+    point: bestPoint,
+    distanceMapUnits: bestDist,
+    distanceMeters: hasScale ? bestDist * metersPerMapUnit : null,
+    segmentIndex: bestSeg,
+    remainingMapUnits,
+    remainingMeters: hasScale ? remainingMapUnits * metersPerMapUnit : null,
+  };
+}
+

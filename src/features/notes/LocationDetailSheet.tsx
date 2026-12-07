@@ -11,13 +11,13 @@ import {
   HelpCircle,
   Info,
   MapPin,
-  MessageSquareHeart,
   Navigation,
   Share2,
   X,
 } from 'lucide-react';
 import type { BubbleNote, BubbleNoteKategori, CompanionId, Lokasi, OutfitId } from '../../types';
 import { ZONA_LABELS, hasVerifiedCoordinates } from '../../lib/geo';
+import { KomaSanMailboxIcon } from '../../components/CustomIcons';
 import { CompanionAvatar } from '../avatar/CompanionAvatar';
 import {
   BUBBLE_CATEGORY_META,
@@ -163,20 +163,19 @@ export function LocationDetailSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0C1812]/60 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B3B3E]/65"
       role="dialog"
       aria-modal="true"
       aria-labelledby="lokasi-sheet-title"
       onClick={onClose}
     >
       <motion.div
-        initial={{ y: 80, opacity: 0.4 }}
+        initial={{ y: 60, opacity: 0.4 }}
         animate={{ y: dragY, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-        className="w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-[var(--border-neutral)] bg-[var(--bg-surface)] px-5 pb-6 pt-2 shadow-2xl"
+        className="w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl unj-card-lg bg-[var(--bg-surface)] px-5 pb-6 pt-2"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Pegangan seret turun */}
         <div
           onPointerDown={handleDragStart}
           onPointerMove={handleDragMove}
@@ -185,23 +184,22 @@ export function LocationDetailSheet({
           className="py-3 cursor-grab active:cursor-grabbing touch-none flex justify-center"
           aria-label="Seret ke bawah untuk menutup detail"
         >
-          <div className="w-12 h-1.5 rounded-full bg-[var(--border-soft)]" aria-hidden="true" />
+          <div className="w-12 h-1.5 rounded-full bg-[var(--border-card)]" aria-hidden="true" />
         </div>
 
-        {/* Header sheet (zero-pill metadata) */}
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="min-w-0">
-            <p className="text-xs font-bold text-[#1B5E3B] dark:text-[#F4C430] mb-1">
+            <p className="text-[13px] font-bold text-[var(--teal)] mb-1">
               {KATEGORI_LABEL[lokasi.kategori]}
               {lokasi.subKategori ? ` · ${lokasi.subKategori}` : ''}
             </p>
             <h2
               id="lokasi-sheet-title"
-              className="font-display text-2xl font-extrabold text-[var(--text-primary)] leading-tight"
+              className="font-display text-2xl font-bold text-[var(--text-primary)] leading-tight"
             >
               {lokasi.nama}
             </h2>
-            <p className="text-xs text-[var(--text-secondary)] mt-1">
+            <p className="text-[13px] text-[var(--text-secondary)] mt-1">
               {ZONA_LABELS[lokasi.zona]}
               {lokasi.alias.length > 0 ? ` · ${lokasi.alias.join(' · ')}` : ''}
             </p>
@@ -211,13 +209,12 @@ export function LocationDetailSheet({
             type="button"
             onClick={onClose}
             aria-label="Tutup detail lokasi"
-            className="unj-btn min-h-[44px] min-w-[44px] rounded-2xl bg-[var(--bg-canvas)] flex items-center justify-center text-[var(--text-primary)] shrink-0"
+            className="unj-btn min-h-[44px] min-w-[44px] rounded-xl bg-[var(--bg-canvas)] flex items-center justify-center text-[var(--text-primary)] shrink-0"
           >
-            <X className="w-5 h-5" aria-hidden="true" />
+            <X className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Tautan Google Maps & foto asli hanya jika tersedia */}
         {lokasi.foto && lokasi.foto.trim().length > 0 && (
           <div className="mb-4 space-y-1.5">
             <img
@@ -225,7 +222,7 @@ export function LocationDetailSheet({
               alt={`Foto ${lokasi.nama} di Kampus A UNJ`}
               referrerPolicy="no-referrer"
               loading="lazy"
-              className="w-full h-40 object-cover rounded-3xl border border-[var(--border-neutral)] shadow-xs"
+              className="w-full h-40 object-cover rounded-2xl border-2 border-[var(--border-card)]"
             />
           </div>
         )}
@@ -235,10 +232,10 @@ export function LocationDetailSheet({
             href={buildGoogleMapsPlaceUrl(lokasi)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2E5A44] dark:text-[#F7CA52] hover:underline"
+            className="inline-flex items-center gap-1 text-[13px] font-bold text-[var(--teal)] hover:underline"
           >
             <span>Lihat lokasi di Google Maps</span>
-            <ExternalLink className="w-3 h-3" aria-hidden="true" />
+            <ExternalLink className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
           </a>
         </div>
 
@@ -248,50 +245,64 @@ export function LocationDetailSheet({
             type="button"
             onClick={() => onToggleFavorite(lokasi.id)}
             aria-pressed={isFavorite}
-            className={`unj-btn min-h-[44px] px-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 ${
+            className={`unj-btn min-h-[44px] px-3 rounded-2xl text-[13px] font-bold flex items-center justify-center gap-2 ${
               isFavorite
-                ? 'bg-[#9E2A2B] text-white'
+                ? 'bg-[var(--merah)] text-[var(--text-on-merah)]'
                 : 'bg-[var(--bg-canvas)] text-[var(--text-primary)]'
             }`}
           >
-            <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} aria-hidden="true" />
+            <Heart
+              className={`w-5 h-5 ${isFavorite ? 'fill-current' : ''}`}
+              strokeWidth={2.25}
+              aria-hidden="true"
+            />
             <span>{isFavorite ? 'Tersimpan di Favorit' : 'Favoritkan'}</span>
           </button>
 
           <button
             type="button"
             onClick={handleShare}
-            className="unj-btn min-h-[44px] px-3 rounded-2xl bg-[var(--bg-canvas)] text-[var(--text-primary)] text-xs font-bold flex items-center justify-center gap-2"
+            className="unj-btn min-h-[44px] px-3 rounded-2xl bg-[var(--bg-canvas)] text-[var(--text-primary)] text-[13px] font-bold flex items-center justify-center gap-2"
           >
             {shareStatus ? (
-              <Check className="w-4 h-4 text-[#1B5E3B]" aria-hidden="true" />
+              <Check className="w-5 h-5 text-[var(--text-hijau)]" strokeWidth={2.25} aria-hidden="true" />
             ) : (
-              <Share2 className="w-4 h-4" aria-hidden="true" />
+              <Share2 className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
             )}
             <span>{shareStatus ? 'Tersalin' : 'Bagikan'}</span>
           </button>
         </div>
 
         {shareStatus && (
-          <p role="status" className="text-xs font-bold text-[#1B5E3B] dark:text-[#48BFA8] mb-3 text-center">
+          <p role="status" className="text-[13px] font-bold text-[var(--text-hijau)] mb-3 text-center">
             {shareStatus}
           </p>
         )}
 
         {/* Informasi dasar */}
-        <div className="space-y-3 rounded-2xl border border-[var(--border-neutral)] bg-[var(--bg-cream)]/60 p-4 mb-5">
+        <div className="space-y-3 rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] p-4 mb-5">
           <div className="flex items-start gap-2.5 text-sm">
-            <Info className="w-4 h-4 mt-0.5 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+            <Info
+              className="w-5 h-5 mt-0.5 text-[var(--teal)] shrink-0"
+              strokeWidth={2.25}
+              aria-hidden="true"
+            />
             <div>
-              <div className="text-xs font-bold text-[var(--text-muted)]">Deskripsi</div>
+              <div className="text-[13px] font-bold text-[var(--text-secondary)]">Deskripsi</div>
               <div className="text-[var(--text-primary)]">{lokasi.deskripsi ?? 'Belum ada info'}</div>
             </div>
           </div>
 
           <div className="flex items-start gap-2.5 text-sm">
-            <Clock className="w-4 h-4 mt-0.5 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+            <Clock
+              className="w-5 h-5 mt-0.5 text-[var(--teal)] shrink-0"
+              strokeWidth={2.25}
+              aria-hidden="true"
+            />
             <div>
-              <div className="text-xs font-bold text-[var(--text-muted)]">Jam Operasional</div>
+              <div className="text-[13px] font-bold text-[var(--text-secondary)]">
+                Jam Operasional
+              </div>
               <div className="text-[var(--text-primary)]">
                 {lokasi.jamOperasional ?? 'Belum ada info'}
               </div>
@@ -299,21 +310,31 @@ export function LocationDetailSheet({
           </div>
 
           <div className="flex items-start gap-2.5 text-sm">
-            <Compass className="w-4 h-4 mt-0.5 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+            <Compass
+              className="w-5 h-5 mt-0.5 text-[var(--teal)] shrink-0"
+              strokeWidth={2.25}
+              aria-hidden="true"
+            />
             <div>
-              <div className="text-xs font-bold text-[var(--text-muted)]">Fasilitas Umum</div>
+              <div className="text-[13px] font-bold text-[var(--text-secondary)]">
+                Fasilitas Umum
+              </div>
               <div className="text-[var(--text-primary)]">
-                {lokasi.fasilitas.length > 0
-                  ? lokasi.fasilitas.join(', ')
-                  : 'Belum ada info'}
+                {lokasi.fasilitas.length > 0 ? lokasi.fasilitas.join(', ') : 'Belum ada info'}
               </div>
             </div>
           </div>
 
           <div className="flex items-start gap-2.5 text-sm">
-            <MapPin className="w-4 h-4 mt-0.5 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+            <MapPin
+              className="w-5 h-5 mt-0.5 text-[var(--teal)] shrink-0"
+              strokeWidth={2.25}
+              aria-hidden="true"
+            />
             <div>
-              <div className="text-xs font-bold text-[var(--text-muted)]">Koordinat Peta Nyata</div>
+              <div className="text-[13px] font-bold text-[var(--text-secondary)]">
+                Koordinat Peta Nyata
+              </div>
               <div className="text-[var(--text-primary)] tabular-nums">
                 {lokasi.lat !== null && lokasi.lng !== null
                   ? hasVerifiedCoordinates(lokasi)
@@ -328,34 +349,35 @@ export function LocationDetailSheet({
         {/* Bagian Info Fasilitas (Bubble Notes) */}
         <section aria-label="Info Fasilitas" className="space-y-3 mb-5">
           <div className="flex items-center justify-between">
-            <h3 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+            <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
               Info Fasilitas
             </h3>
-            <span className="text-xs font-bold text-[var(--text-muted)] tabular-nums">
+            <span className="text-[13px] font-bold text-[var(--text-secondary)] tabular-nums">
               {lokasi.bubbleNotes.length} catatan
             </span>
           </div>
 
           {lokasi.bubbleNotes.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[var(--border-soft)] bg-[var(--bg-canvas)] p-4 text-center space-y-3">
+            <div className="rounded-2xl border-2 border-dashed border-[var(--border-card)] bg-[var(--bg-canvas)] p-4 text-center space-y-3">
               <div className="flex justify-center">
                 <CompanionAvatar
                   companion={companion}
                   outfit={outfit}
                   expression="bingung"
                   size={68}
+                  handDrawn
                   alt="Pendamping terlihat bingung"
                 />
               </div>
-              <p className="text-xs text-[var(--text-secondary)] leading-relaxed max-w-xs mx-auto">
+              <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed max-w-xs mx-auto">
                 Belum ada info fasilitas di sini. Kamu tahu infonya? Kirim lewat Koma-san!
               </p>
               <button
                 type="button"
                 onClick={() => onSuggestFacilityInfo(lokasi, 'saran')}
-                className="unj-btn min-h-[42px] px-4 rounded-xl bg-[#F4C430] text-[#132A1E] text-xs font-bold inline-flex items-center gap-1.5"
+                className="unj-btn-primary min-h-[44px] px-4 rounded-xl bg-[var(--kuning)] text-[var(--text-on-kuning)] text-[13px] font-bold inline-flex items-center gap-1.5"
               >
-                <MessageSquareHeart className="w-3.5 h-3.5" aria-hidden="true" />
+                <KomaSanMailboxIcon className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
                 <span>Kirim info ke Koma-san</span>
               </button>
             </div>
@@ -367,10 +389,10 @@ export function LocationDetailSheet({
                     type="button"
                     onClick={() => setNoteCategoryFilter('semua')}
                     aria-pressed={noteCategoryFilter === 'semua'}
-                    className={`min-h-[38px] px-3.5 rounded-full border text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
+                    className={`min-h-[38px] px-3.5 rounded-xl border-2 border-[var(--border-card)] text-[13px] font-bold whitespace-nowrap shrink-0 transition-colors ${
                       noteCategoryFilter === 'semua'
-                        ? 'border-[#1B5E3B] bg-[#1B5E3B] text-white'
-                        : 'border-[var(--border-neutral)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
+                        ? 'bg-[var(--teal)] text-[var(--text-on-teal)]'
+                        : 'bg-[var(--bg-canvas)] text-[var(--text-primary)]'
                     }`}
                   >
                     Semua
@@ -385,13 +407,11 @@ export function LocationDetailSheet({
                         type="button"
                         onClick={() => setNoteCategoryFilter(kat)}
                         aria-pressed={active}
-                        className={`min-h-[38px] px-3.5 rounded-full border text-xs font-bold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors ${
-                          active
-                            ? `border-[#1B5E3B] ${meta.badgeBgClass}`
-                            : 'border-[var(--border-neutral)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
+                        className={`min-h-[38px] px-3.5 rounded-xl border-2 border-[var(--border-card)] text-[13px] font-bold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                          active ? meta.badgeBgClass : 'bg-[var(--bg-canvas)] text-[var(--text-primary)]'
                         }`}
                       >
-                        <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Icon className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                         <span>{meta.label}</span>
                       </button>
                     );
@@ -402,19 +422,19 @@ export function LocationDetailSheet({
               <div className="space-y-3.5">
                 {floorGroups.map((group) => (
                   <div key={group.floorLabel} className="space-y-2">
-                    <div className="text-xs font-bold text-[var(--text-muted)] px-1">
+                    <div className="text-[13px] font-bold text-[var(--text-secondary)] px-1">
                       {group.floorLabel}
                     </div>
                     <div className="space-y-2">
                       {group.notes.map((note) => {
                         const meta = BUBBLE_CATEGORY_META[note.kategori];
                         const Icon = meta.icon;
-                        const popDelay = Math.min(staggerCounter * 0.06, 0.36);
+                        const popDelay = Math.min(staggerCounter * 0.05, 0.3);
                         staggerCounter += 1;
                         return (
                           <motion.div
                             key={note.id}
-                            initial={{ opacity: 0, scale: 0.92, y: 6 }}
+                            initial={{ opacity: 0, scale: 0.94, y: 6 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             transition={{
                               type: 'spring',
@@ -422,32 +442,34 @@ export function LocationDetailSheet({
                               damping: 26,
                               delay: popDelay,
                             }}
-                            className={`rounded-2xl border p-3.5 space-y-2 ${meta.bgClass} ${meta.borderClass} ${meta.textClass}`}
+                            className="unj-card rounded-2xl bg-[var(--bg-canvas)] p-3.5 space-y-2"
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <span className="inline-flex items-center gap-1.5 text-xs font-bold">
-                                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg border-2 border-[var(--border-card)] text-[13px] font-bold ${meta.badgeBgClass}`}
+                              >
+                                <Icon className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                                 <span>{meta.label}</span>
                               </span>
 
-                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold">
+                              <span className="inline-flex items-center gap-1 text-[13px] font-bold">
                                 {note.diverifikasi ? (
                                   <>
                                     <CheckCircle2
-                                      className="w-3.5 h-3.5 text-[#1B5E3B] dark:text-[#48BFA8]"
+                                      className="w-4 h-4 text-[var(--text-hijau)]"
+                                      strokeWidth={2.25}
                                       aria-hidden="true"
                                     />
-                                    <span className="text-[#1B5E3B] dark:text-[#48BFA8]">
-                                      Diverifikasi
-                                    </span>
+                                    <span className="text-[var(--text-hijau)]">Diverifikasi</span>
                                   </>
                                 ) : (
                                   <>
                                     <HelpCircle
-                                      className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400"
+                                      className="w-4 h-4 text-[var(--text-secondary)]"
+                                      strokeWidth={2.25}
                                       aria-hidden="true"
                                     />
-                                    <span className="text-slate-600 dark:text-slate-300">
+                                    <span className="text-[var(--text-secondary)]">
                                       Belum diverifikasi
                                     </span>
                                   </>
@@ -455,15 +477,17 @@ export function LocationDetailSheet({
                               </span>
                             </div>
 
-                            <p className="text-sm font-bold leading-snug">{note.teks}</p>
+                            <p className="font-hand text-xl text-[var(--text-primary)] leading-snug -rotate-[0.5deg]">
+                              {note.teks}
+                            </p>
 
                             {note.sumber === 'tim' && !note.diverifikasi && (
-                              <p className="text-[11px] font-medium text-[#9E2A2B] dark:text-[#F4C430]">
+                              <p className="text-[13px] font-bold text-[var(--text-merah)]">
                                 Info dari tim, belum dicek per tower
                               </p>
                             )}
 
-                            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] opacity-85">
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[13px] text-[var(--text-secondary)]">
                               <span>
                                 {formatFloorLabel(note.lantai)} · diperbarui{' '}
                                 {formatRelativeTimeId(note.updatedAt)}
@@ -471,9 +495,9 @@ export function LocationDetailSheet({
                               <button
                                 type="button"
                                 onClick={() => onReportWrongNote(lokasi, note)}
-                                className="inline-flex items-center gap-1 font-bold underline underline-offset-2 hover:opacity-100 min-h-[32px]"
+                                className="inline-flex items-center gap-1 font-bold text-[var(--teal)] underline underline-offset-2 min-h-[34px]"
                               >
-                                <AlertCircle className="w-3 h-3" aria-hidden="true" />
+                                <AlertCircle className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                                 <span>Info ini keliru?</span>
                               </button>
                             </div>
@@ -491,9 +515,9 @@ export function LocationDetailSheet({
         <button
           type="button"
           onClick={() => onStartRoute?.(lokasi)}
-          className="unj-btn w-full min-h-[48px] px-4 rounded-2xl bg-[#1B5E3B] text-white text-sm font-bold flex items-center justify-center gap-2 hover:bg-[#14492D]"
+          className="unj-btn-primary w-full min-h-[48px] px-4 rounded-2xl bg-[var(--teal)] text-[var(--text-on-teal)] text-sm font-bold flex items-center justify-center gap-2"
         >
-          <Navigation className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <Navigation className="w-5 h-5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
           <span>Antar Aku ke Sini</span>
         </button>
       </motion.div>

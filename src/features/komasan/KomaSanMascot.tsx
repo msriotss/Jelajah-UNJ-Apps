@@ -5,15 +5,22 @@ interface KomaSanMascotProps {
   size?: number;
   waving?: boolean;
   interactive?: boolean;
+  handDrawn?: boolean;
   className?: string;
 }
 
-const INK = '#3D2B22';
+const INK = '#0B3B3E';
+const TEAL = '#00646A';
+const KUNING = '#FFDB00';
+const MERAH = '#D9202F';
+const KREM = '#FFF4CF';
+const PIPI = '#F4A7A0';
 
 export function KomaSanMascot({
   size = 76,
   waving = true,
   interactive = true,
+  handDrawn = false,
   className = '',
 }: KomaSanMascotProps) {
   const [winkCount, setWinkCount] = useState(0);
@@ -26,10 +33,12 @@ export function KomaSanMascot({
       fill="none"
       role="img"
       aria-label="Maskot kotak pos Koma-san Jelajah UNJ"
-      className={`shrink-0 select-none ${waving ? 'chibi-idle-breathe' : ''} ${className}`}
+      className={`shrink-0 select-none ${waving ? 'chibi-idle-breathe' : ''} ${
+        handDrawn ? 'hand-drawn-wobble' : ''
+      } ${className}`}
     >
-      {/* Bayangan tanah */}
-      <ellipse cx="60" cy="109" rx="34" ry="5.5" fill="#2E5A44" opacity="0.16" />
+      {/* Bayangan tanah datar */}
+      <ellipse cx="60" cy="109" rx="34" ry="5" fill={INK} opacity="0.15" />
 
       {/* Tiang kotak pos */}
       <rect
@@ -38,9 +47,9 @@ export function KomaSanMascot({
         width="16"
         height="24"
         rx="5"
-        fill="#2E5A44"
+        fill={TEAL}
         stroke={INK}
-        strokeWidth="2.3"
+        strokeWidth="2.5"
       />
 
       {/* Bendera kecil di samping kanan kotak pos */}
@@ -60,9 +69,9 @@ export function KomaSanMascot({
         />
         <path
           d="M92 34 L110 40 L92 47 Z"
-          fill="#C34A42"
+          fill={MERAH}
           stroke={INK}
-          strokeWidth="2.1"
+          strokeWidth="2.2"
           strokeLinejoin="round"
         />
       </motion.g>
@@ -70,18 +79,18 @@ export function KomaSanMascot({
       {/* Badan utama kotak pos Koma-san */}
       <path
         d="M28 54 C28 31 42 20 60 20 C78 20 92 31 92 54 V84 C92 88.4 88.4 92 84 92 H36 C31.6 92 28 88.4 28 84 Z"
-        fill="#FFF9EB"
+        fill={KREM}
         stroke={INK}
-        strokeWidth="2.5"
+        strokeWidth="2.6"
         strokeLinejoin="round"
       />
 
-      {/* Atap lengkung hijau UNJ */}
+      {/* Atap lengkung teal UNJ */}
       <path
         d="M28 49 C28 29 42 20 60 20 C78 20 92 29 92 49 C78 44 42 44 28 49 Z"
-        fill="#2E5A44"
+        fill={TEAL}
         stroke={INK}
-        strokeWidth="2.4"
+        strokeWidth="2.6"
         strokeLinejoin="round"
       />
 
@@ -93,47 +102,44 @@ export function KomaSanMascot({
       >
         <path
           d="M46 37 L53 27 L74 27 L67 37 Z"
-          fill="#F7CA52"
+          fill={KUNING}
           stroke={INK}
-          strokeWidth="1.9"
+          strokeWidth="2"
           strokeLinejoin="round"
         />
         <path
           d="M52 27 L60 33 L73 27"
           stroke={INK}
-          strokeWidth="1.6"
+          strokeWidth="1.8"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
       </motion.g>
 
-      {/* Mata berkilau ramah dengan kedipan alami */}
+      {/* Mata datar dengan kedipan alami */}
       <g className={waving ? 'chibi-eye-blink' : undefined}>
         <circle cx="47" cy="61" r="4.2" fill={INK} />
-        <circle cx="48.3" cy="59.4" r="1.5" fill="#FFFFFF" />
+        <circle cx="48.3" cy="59.4" r="1.4" fill="#FFFFFF" />
         <circle cx="73" cy="61" r="4.2" fill={INK} />
-        <circle cx="74.3" cy="59.4" r="1.5" fill="#FFFFFF" />
+        <circle cx="74.3" cy="59.4" r="1.4" fill="#FFFFFF" />
       </g>
 
-      {/* Pipi merona */}
-      <ellipse cx="38.5" cy="67.5" rx="4.8" ry="2.6" fill="#F4978E" opacity="0.7" />
-      <ellipse cx="81.5" cy="67.5" rx="4.8" ry="2.6" fill="#F4978E" opacity="0.7" />
+      {/* Pipi datar */}
+      <ellipse cx="38.5" cy="67.5" rx="4.6" ry="2.5" fill={PIPI} />
+      <ellipse cx="81.5" cy="67.5" rx="4.6" ry="2.5" fill={PIPI} />
 
       {/* Senyum ramah */}
       <path
         d="M53 68 Q60 75 67 68"
         stroke={INK}
-        strokeWidth="2.4"
+        strokeWidth="2.5"
         strokeLinecap="round"
         fill="none"
       />
 
-      {/* Emblem hati di bawah kotak pos */}
-      <circle cx="60" cy="82" r="6" fill="#F7CA52" stroke={INK} strokeWidth="1.7" />
-      <path
-        d="M60 85.2 C60 85.2 56.5 82.9 56.5 80.7 C56.5 79.6 57.4 78.8 58.4 78.8 C59.1 78.8 59.7 79.2 60 79.7 C60.3 79.2 60.9 78.8 61.6 78.8 C62.6 78.8 63.5 79.6 63.5 80.7 C63.5 82.9 60 85.2 60 85.2 Z"
-        fill="#C34A42"
-      />
+      {/* Emblem lingkaran kuning */}
+      <circle cx="60" cy="82" r="6" fill={KUNING} stroke={INK} strokeWidth="2" />
+      <circle cx="60" cy="82" r="2.5" fill={MERAH} />
     </svg>
   );
 
@@ -145,23 +151,22 @@ export function KomaSanMascot({
     <motion.button
       type="button"
       onClick={() => setWinkCount((c) => c + 1)}
-      whileHover={{ scale: 1.07, rotate: -3 }}
-      whileTap={{ scale: 0.92, rotate: 4 }}
+      whileTap={{ scale: 0.94 }}
       aria-label="Ketuk maskot Koma-san untuk menyapa"
-      className="relative inline-flex items-center justify-center rounded-2xl cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2E5A44]"
+      className="relative inline-flex items-center justify-center rounded-2xl cursor-pointer"
     >
       <AnimatePresence>
         {winkCount > 0 && (
           <motion.span
             key={winkCount}
             aria-hidden="true"
-            initial={{ opacity: 0, y: 0, scale: 0.6 }}
-            animate={{ opacity: [0, 1, 0], y: -24, scale: [0.7, 1.2, 1] }}
+            initial={{ opacity: 0, y: 0 }}
+            animate={{ opacity: [0, 1, 0], y: -22 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.7 }}
-            className="pointer-events-none absolute -top-2 right-1 text-sm font-extrabold text-[#C34A42]"
+            transition={{ duration: 0.65 }}
+            className="pointer-events-none font-hand absolute -top-2 right-0 text-[13px] font-bold text-[var(--text-primary)] bg-[var(--kuning)] border-2 border-[var(--border-card)] rounded-lg px-1.5"
           >
-            ♥
+            Halo!
           </motion.span>
         )}
       </AnimatePresence>

@@ -1,12 +1,15 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { MapPin, X } from 'lucide-react';
-import type { CompanionId, OutfitId } from '../../types';
+import { MapPin, ShieldAlert, X } from 'lucide-react';
+import type { AlmetOpenMode, AlmetPresetId, CompanionId, OutfitId } from '../../types';
 import { CompanionAvatar } from '../avatar/CompanionAvatar';
 
 interface GpsPermissionCardProps {
   open: boolean;
   companion: CompanionId;
   outfit: OutfitId;
+  almetPreset?: AlmetPresetId;
+  almetOpenMode?: AlmetOpenMode;
+  hasLanyard?: boolean;
   onAllow: () => void;
   onLater: () => void;
 }
@@ -15,9 +18,14 @@ export function GpsPermissionCard({
   open,
   companion,
   outfit,
+  almetPreset,
+  almetOpenMode,
+  hasLanyard,
   onAllow,
   onLater,
 }: GpsPermissionCardProps) {
+  const isSecure = typeof window === 'undefined' ? true : window.isSecureContext;
+
   return (
     <AnimatePresence>
       {open && (
@@ -28,60 +36,75 @@ export function GpsPermissionCard({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#132A1E]/55 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B3B3E]/60 p-4"
         >
           <motion.div
-            initial={{ y: 24, opacity: 0, scale: 0.96 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 16, opacity: 0, scale: 0.96 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-            className="w-full max-w-[420px] rounded-3xl unj-card bg-[var(--bg-surface)] p-5 space-y-4 relative"
+            initial={{ y: 24, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 16, opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="w-full max-w-[430px] rounded-[24px] unj-card-lg bg-[var(--bg-surface)] p-5 space-y-4 relative"
           >
             <button
               type="button"
               onClick={onLater}
               aria-label="Tutup kartu izin GPS"
-              className="absolute right-3.5 top-3.5 min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              className="unj-btn absolute right-3.5 top-3.5 min-w-[40px] min-h-[40px] rounded-xl bg-[var(--bg-canvas)] flex items-center justify-center text-[var(--text-primary)]"
             >
-              <X className="w-4 h-4" aria-hidden="true" />
+              <X className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
             </button>
 
-            <div className="flex items-center gap-3.5 pr-8">
+            <div className="flex items-center gap-3.5 pr-10">
               <CompanionAvatar
                 companion={companion}
                 outfit={outfit}
+                almetPreset={almetPreset}
+                almetOpenMode={almetOpenMode}
+                hasLanyard={hasLanyard}
                 expression="semangat"
-                size={76}
+                pose="sapa"
+                handDrawn
+                size={78}
               />
-              <div className="space-y-1">
-                <span className="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FFF8E1] text-[#1B5E3B] border border-[#F4C430]">
-                  LOKASI SAYA
+              <div className="space-y-1.5">
+                <span className="inline-block text-[13px] font-bold px-2.5 py-0.5 rounded-lg bg-[var(--kuning)] text-[#0B3B3E] border-2 border-[var(--border-card)]">
+                  Lokasi Saya
                 </span>
-                <p className="font-display text-base font-bold text-[var(--text-primary)] leading-snug">
+                <p className="font-hand text-lg text-[var(--text-primary)] leading-snug -rotate-[0.6deg]">
                   “Boleh aku tahu posisimu supaya rutenya pas dari tempatmu berdiri?”
                 </p>
               </div>
             </div>
 
-            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-              Posisi GPS hanya dipakai selama kamu membuka peta untuk menggambar rute jalan kaki ke
-              gedung tujuan.
+            <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
+              Posisi GPS hanya dipakai di perangkatmu selama kamu membuka tab Peta dan tidak pernah
+              dikirim atau disimpan ke server.
             </p>
 
-            <div className="grid grid-cols-2 gap-2.5 pt-1">
+            {!isSecure && (
+              <div className="rounded-xl border-2 border-[var(--border-card)] bg-[var(--merah)] text-[var(--text-on-merah)] p-3 text-[13px] font-semibold flex items-start gap-2">
+                <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" strokeWidth={2.25} aria-hidden="true" />
+                <span>
+                  GPS hanya berjalan di koneksi HTTPS atau localhost. Buka lewat HTTPS agar lokasi
+                  bisa terbaca.
+                </span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3 pt-1">
               <button
                 type="button"
                 onClick={onLater}
-                className="unj-btn min-h-[46px] px-3 rounded-2xl bg-[var(--bg-canvas)] text-[var(--text-primary)] text-xs font-bold"
+                className="unj-btn min-h-[46px] px-3 rounded-2xl bg-[var(--bg-canvas)] text-[var(--text-primary)] text-sm font-bold"
               >
                 Nanti dulu
               </button>
               <button
                 type="button"
                 onClick={onAllow}
-                className="unj-btn min-h-[46px] px-3 rounded-2xl bg-[#1B5E3B] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                className="unj-btn-primary min-h-[46px] px-3 rounded-2xl bg-[var(--teal)] text-[var(--text-on-teal)] text-sm font-bold inline-flex items-center justify-center gap-1.5"
               >
-                <MapPin className="w-4 h-4" aria-hidden="true" />
+                <MapPin className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
                 <span>Izinkan GPS</span>
               </button>
             </div>

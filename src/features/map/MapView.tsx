@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
@@ -19,7 +19,6 @@ import {
   Map as MapIcon,
   MapPin,
   MessageSquare,
-  MoonStar,
   Navigation,
   RotateCcw,
   ShieldCheck,
@@ -30,6 +29,7 @@ import type {
   BubbleNote,
   BubbleNoteKategori,
   CalibratedPoint,
+  GpsStatus,
   KampusId,
   Kategori,
   Lokasi,
@@ -38,10 +38,14 @@ import type {
   WalkGraph,
 } from '../../types';
 import { INITIAL_WALK_GRAPH, ZONA_LABELS } from '../../lib/geo';
-import { computeAffineTransform, latLngToMapXY } from '../../lib/geoToMap';
+import { computeAffineTransform, latLngToMapXY, mapXYToLatLng } from '../../lib/geoToMap';
 import {
+  WALK_SPEED_MPS,
   computeIllustratedRoute,
   fetchRealMapRoute,
+  findNearestPointOnLatLngPolyline,
+  findNearestPointOnMapPolyline,
+  formatDistanceId,
   getLatLngPolylineMeters,
   getPolylineLength,
   haversineDistanceMeters,
@@ -55,7 +59,9 @@ import {
 import { saveCalibratedLocation } from '../../lib/firebase';
 import { sanitizeWalkGraph } from '../../lib/storage';
 import { getHighlightParts, searchLocationsRanked } from '../../lib/search';
+import { MasjidIcon } from '../../components/CustomIcons';
 import { EmptyState } from '../../components/EmptyState';
+import { evaluateArrivalState, evaluateOffRouteState } from '../gps/gpsService';
 import { usePrefersReducedMotion, type UseCampusGpsResult } from '../gps/useCampusGps';
 import { SearchBar } from '../search/SearchBar';
 import { IllustratedMap, type IllustratedWalkerState } from './IllustratedMap';
@@ -94,6 +100,8 @@ interface MapViewProps {
   sortNearestFnb?: boolean;
   isActiveTab: boolean;
   onBackHome?: () => void;
+  simulatePickMode?: boolean;
+  onFinishSimulatePick?: () => void;
 }
 
 const KAMPUS_TABS: { id: KampusId; label: string }[] = [
@@ -114,9 +122,9 @@ const FACILITY_QUICK_CHIPS: {
   id: BubbleNoteKategori;
   label: string;
   shortLabel: string;
-  icon: typeof MoonStar;
+  icon: ComponentType<{ size?: number; className?: string; strokeWidth?: number }>;
 }[] = [
-  { id: 'musala', label: 'Cari musala', shortLabel: 'Musala', icon: MoonStar },
+  { id: 'musala', label: 'Cari musala', shortLabel: 'Musala', icon: MasjidIcon },
   { id: 'toilet', label: 'Cari toilet', shortLabel: 'Toilet', icon: Droplets },
   { id: 'lift', label: 'Cari lift', shortLabel: 'Lift', icon: ArrowUpDown },
 ];
@@ -130,26 +138,78 @@ const KATEGORI_LABEL_MAP: Record<Kategori, string> = {
 const ILLUSTRATED_WALK_UNITS_PER_SEC = 90;
 
 function getMarkerColor(kategori: Kategori, isSelected: boolean): string {
-  if (isSelected) return '#C34A42';
+  if (isSelected) return '#D9202F';
   switch (kategori) {
     case 'gedung':
-      return '#2E5A44';
+      return '#00646A';
     case 'fnb':
-      return '#E09F3E';
+      return '#FFDB00';
     case 'fasilitas':
-      return '#3C8C74';
+      return '#2F7D4F';
   }
 }
 
 function KategoriIcon({ kategori }: { kategori: Kategori }) {
   switch (kategori) {
     case 'gedung':
-      return <Building2 className="w-4 h-4" aria-hidden="true" />;
+      return <Building2 className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />;
     case 'fnb':
-      return <Coffee className="w-4 h-4" aria-hidden="true" />;
+      return <Coffee className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />;
     case 'fasilitas':
-      return <Compass className="w-4 h-4" aria-hidden="true" />;
+      return <Compass className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />;
   }
+}
+
+function getGpsStatusChipMeta(
+  status: GpsStatus,
+  isWeakSignal: boolean,
+): { label: string; className: string } {
+  if (status === 'simulating') {
+    return {
+      label: 'Simulasi',
+      className: 'border-2 border-dashed border-[var(--border-card)] bg-[var(--kuning)] text-[#0B3B3E]',
+    };
+  }
+  if (status === 'lost') {
+    return {
+      label: 'Hilang',
+      className: 'border-2 border-[var(--border-card)] bg-[var(--merah)] text-[var(--text-on-merah)]',
+    };
+  }
+  if (status === 'weak' || (status === 'active' && isWeakSignal)) {
+    return {
+      label: 'Lemah',
+      className: 'border-2 border-[var(--border-card)] bg-[var(--kuning)] text-[#0B3B3E]',
+    };
+  }
+  if (status === 'active') {
+    return {
+      label: 'Aktif',
+      className: 'border-2 border-[var(--border-card)] bg-[var(--hijau)] text-[var(--text-on-hijau)]',
+    };
+  }
+  if (status === 'requesting' || status === 'prompting') {
+    return {
+      label: 'Mencari',
+      className: 'border-2 border-[var(--border-card)] bg-[var(--kuning)] text-[#0B3B3E]',
+    };
+  }
+  if (status === 'out-of-campus') {
+    return {
+      label: 'Luar Kampus',
+      className: 'border-2 border-[var(--border-card)] bg-[var(--krem-tua)] text-[var(--text-primary)]',
+    };
+  }
+  if (status === 'denied' || status === 'unavailable' || status === 'timeout') {
+    return {
+      label: 'GPS Bermasalah',
+      className: 'border-2 border-[var(--border-card)] bg-[var(--merah)] text-[var(--text-on-merah)]',
+    };
+  }
+  return {
+    label: 'Mati',
+    className: 'border-2 border-[var(--border-card)] bg-[var(--bg-surface)] text-[var(--text-secondary)]',
+  };
 }
 
 export function MapView({
@@ -183,6 +243,8 @@ export function MapView({
   sortNearestFnb = false,
   isActiveTab,
   onBackHome,
+  simulatePickMode = false,
+  onFinishSimulatePick,
 }: MapViewProps) {
   const reducedMotion = usePrefersReducedMotion();
   const [kampus, setKampus] = useState<KampusId>('A');
@@ -224,12 +286,23 @@ export function MapView({
   const [illustratedWalker, setIllustratedWalker] = useState<IllustratedWalkerState | null>(null);
   const [realWalker, setRealWalker] = useState<RealWalkerState | null>(null);
   const [arrivedMessage, setArrivedMessage] = useState<string | null>(null);
+  const [recalcTick, setRecalcTick] = useState(0);
+  const [frozenGpsStart, setFrozenGpsStart] = useState<LatLngPoint | null>(null);
 
   const previewRafRef = useRef<number | null>(null);
   const previewDistRef = useRef<number>(0);
   const previewPhaseRef = useRef<number>(0);
   const previewLastTimeRef = useRef<number>(0);
   const cheerTimerRef = useRef<number | null>(null);
+  const offRouteCountRef = useRef<number>(0);
+  const lastRecalcAtRef = useRef<number>(0);
+  const arrivalCountRef = useRef<number>(0);
+
+  const hasLiveGpsFix =
+    gps.position !== null &&
+    (gps.status === 'active' || gps.status === 'weak' || gps.status === 'simulating');
+  const isLostSignal = gps.status === 'lost';
+  const showGpsMarkerOnMap = gps.position !== null && (hasLiveGpsFix || isLostSignal);
 
   const cancelAnimationAndTimers = useCallback(() => {
     if (previewRafRef.current !== null) {
@@ -244,6 +317,9 @@ export function MapView({
 
   const handleFinishRoute = useCallback(() => {
     cancelAnimationAndTimers();
+    offRouteCountRef.current = 0;
+    arrivalCountRef.current = 0;
+    setFrozenGpsStart(null);
     setRouteTargetId(null);
     setTapPickMode(false);
     setRouteResult(null);
@@ -255,10 +331,12 @@ export function MapView({
     setIllustratedWalker(null);
     setRealWalker(null);
     setArrivedMessage(null);
-    gps.stopGps();
+    if (!gps.isSimulating) {
+      gps.stopGps();
+    }
   }, [cancelAnimationAndTimers, gps]);
 
-  // Bersihkan animasi & watchPosition saat tab Peta ditutup atau komponen unmount
+  // Bersihkan animasi saat tab Peta ditutup atau komponen unmount
   useEffect(() => {
     if (!isActiveTab) {
       cancelAnimationAndTimers();
@@ -304,19 +382,122 @@ export function MapView({
   // Transformasi affine dari titik terverifikasi untuk Peta Ilustrasi
   const affineInfo = useMemo(() => computeAffineTransform(locations), [locations]);
 
-  const gpsProjection = useMemo(() => {
-    if (gps.status !== 'active' || !gps.position || !affineInfo.matrix) {
+  const rawGpsProjection = useMemo(() => {
+    if (!showGpsMarkerOnMap || !gps.position || !affineInfo.matrix) {
       return null;
     }
     return latLngToMapXY(gps.position.lat, gps.position.lng, affineInfo.matrix);
-  }, [affineInfo.matrix, gps.position, gps.status]);
+  }, [affineInfo.matrix, gps.position, showGpsMarkerOnMap]);
+
+  // Snap ke jalur rute (<= 15m) & hitung sisa jarak + ETA langsung
+  const liveProgress = useMemo(() => {
+    if (!isLiveGuiding || !routeResult?.ok || !gps.position) {
+      return {
+        snappedLatLng: null as LatLngPoint | null,
+        snappedMapPoint: null as PolylinePoint | null,
+        remainingMeters: null as number | null,
+        remainingSeconds: null as number | null,
+        offRouteMeters: 0,
+      };
+    }
+
+    if (routeResult.latLngPoints.length >= 2) {
+      const nearest = findNearestPointOnLatLngPolyline(routeResult.latLngPoints, {
+        lat: gps.position.lat,
+        lng: gps.position.lng,
+      });
+      const snappedLatLng =
+        gps.settings.snapToRoute && nearest.distanceMeters <= 15 ? nearest.point : null;
+      const snappedMapPoint =
+        snappedLatLng && affineInfo.matrix
+          ? latLngToMapXY(snappedLatLng.lat, snappedLatLng.lng, affineInfo.matrix)
+          : null;
+      const remainingMeters = Math.round(nearest.remainingMeters);
+      return {
+        snappedLatLng,
+        snappedMapPoint: snappedMapPoint ? { x: snappedMapPoint.x, y: snappedMapPoint.y } : null,
+        remainingMeters,
+        remainingSeconds: Math.max(5, Math.round(remainingMeters / WALK_SPEED_MPS)),
+        offRouteMeters: nearest.distanceMeters,
+      };
+    }
+
+    if (routeResult.points.length >= 2 && rawGpsProjection && !rawGpsProjection.clamped) {
+      const nearestMap = findNearestPointOnMapPolyline(
+        routeResult.points,
+        { x: rawGpsProjection.x, y: rawGpsProjection.y },
+        affineInfo.matrix?.metersPerMapUnit ?? null,
+      );
+      const snappedMapPoint =
+        gps.settings.snapToRoute &&
+        nearestMap.distanceMeters !== null &&
+        nearestMap.distanceMeters <= 15
+          ? nearestMap.point
+          : null;
+      const remainingMeters =
+        nearestMap.remainingMeters !== null ? Math.round(nearestMap.remainingMeters) : null;
+      return {
+        snappedLatLng: null,
+        snappedMapPoint,
+        remainingMeters,
+        remainingSeconds:
+          remainingMeters !== null
+            ? Math.max(5, Math.round(remainingMeters / WALK_SPEED_MPS))
+            : null,
+        offRouteMeters: nearestMap.distanceMeters ?? 0,
+      };
+    }
+
+    return {
+      snappedLatLng: null,
+      snappedMapPoint: null,
+      remainingMeters: null,
+      remainingSeconds: null,
+      offRouteMeters: 0,
+    };
+  }, [
+    affineInfo.matrix,
+    gps.position,
+    gps.settings.snapToRoute,
+    isLiveGuiding,
+    rawGpsProjection,
+    routeResult,
+  ]);
+
+  const displayedGpsPosition = useMemo(() => {
+    if (!gps.position) return null;
+    if (liveProgress.snappedLatLng) {
+      return {
+        ...gps.position,
+        lat: liveProgress.snappedLatLng.lat,
+        lng: liveProgress.snappedLatLng.lng,
+      };
+    }
+    return gps.position;
+  }, [gps.position, liveProgress.snappedLatLng]);
+
+  const displayedGpsProjection = useMemo(() => {
+    if (!rawGpsProjection) return null;
+    if (liveProgress.snappedMapPoint && !rawGpsProjection.clamped) {
+      return {
+        ...rawGpsProjection,
+        x: liveProgress.snappedMapPoint.x,
+        y: liveProgress.snappedMapPoint.y,
+      };
+    }
+    return rawGpsProjection;
+  }, [liveProgress.snappedMapPoint, rawGpsProjection]);
 
   // Otomatis pakai GPS sebagai startSource jika baru aktif saat panel rute terbuka
   useEffect(() => {
-    if (gps.status === 'active' && routeTargetId && (!startSource || startSource.type === 'substitute-halte')) {
+    if (
+      hasLiveGpsFix &&
+      routeTargetId &&
+      (!startSource || startSource.type === 'substitute-halte')
+    ) {
       setStartSource({ type: 'gps' });
     }
-  }, [gps.status, routeTargetId, startSource]);
+  }, [hasLiveGpsFix, routeTargetId, startSource]);
 
   const fasilitasSubChips = useMemo(() => {
     const set = new Set<string>();
@@ -342,18 +523,20 @@ export function MapView({
   // Hitung jarak ke setiap lokasi bila GPS aktif dan titik bisa dipetakan
   const distanceById = useMemo(() => {
     const map = new Map<string, number>();
-    if (gps.status !== 'active' || !gps.position) return map;
+    if (!hasLiveGpsFix || !gps.position) return map;
 
     for (const lok of locations) {
       if (lok.lat !== null && lok.lng !== null) {
         map.set(
           lok.id,
-          Math.round(haversineDistanceMeters(gps.position.lat, gps.position.lng, lok.lat, lok.lng)),
+          Math.round(
+            haversineDistanceMeters(gps.position.lat, gps.position.lng, lok.lat, lok.lng),
+          ),
         );
-      } else if (affineInfo.matrix && gpsProjection && !gpsProjection.clamped) {
+      } else if (affineInfo.matrix && rawGpsProjection && !rawGpsProjection.clamped) {
         const res = computeIllustratedRoute(
           walkGraph,
-          { x: gpsProjection.x, y: gpsProjection.y },
+          { x: rawGpsProjection.x, y: rawGpsProjection.y },
           lok,
           affineInfo.matrix.metersPerMapUnit,
         );
@@ -363,7 +546,7 @@ export function MapView({
       }
     }
     return map;
-  }, [affineInfo.matrix, gps.position, gps.status, gpsProjection, locations, walkGraph]);
+  }, [affineInfo.matrix, gps.position, hasLiveGpsFix, locations, rawGpsProjection, walkGraph]);
 
   const visibleLocations = useMemo(() => {
     const list = rankedResults.map((r) => r.lokasi);
@@ -403,6 +586,18 @@ export function MapView({
     [locations, calibrationTargetId],
   );
 
+  // Kunci koordinat awal GPS saat memulai rute agar OSRM tidak terpanggil ulang tiap detik
+  useEffect(() => {
+    if (startSource?.type !== 'gps') {
+      setFrozenGpsStart(null);
+      return;
+    }
+    if (gps.position && (!frozenGpsStart || recalcTick > 0)) {
+      setFrozenGpsStart({ lat: gps.position.lat, lng: gps.position.lng });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startSource?.type, recalcTick, gps.position !== null]);
+
   // Tentukan titik awal aktual dalam koordinat Peta Ilustrasi & Peta Nyata
   const resolvedStart = useMemo<{
     mapPoint: PolylinePoint | null;
@@ -413,17 +608,22 @@ export function MapView({
       return { mapPoint: null, latLng: null };
     }
     if (startSource.type === 'gps') {
-      if (gps.status !== 'active' || !gps.position) {
-        return { mapPoint: null, latLng: null, errorHint: gps.errorMessage ?? 'Menunggu sinyal GPS...' };
+      const originLatLng =
+        frozenGpsStart ??
+        (gps.position ? { lat: gps.position.lat, lng: gps.position.lng } : null);
+      if (!originLatLng || (!hasLiveGpsFix && !isLostSignal)) {
+        return {
+          mapPoint: null,
+          latLng: null,
+          errorHint: gps.errorMessage ?? 'Menunggu sinyal GPS...',
+        };
       }
+      const projected = affineInfo.matrix
+        ? latLngToMapXY(originLatLng.lat, originLatLng.lng, affineInfo.matrix)
+        : null;
       return {
-        mapPoint:
-          gpsProjection && !gpsProjection.clamped
-            ? { x: gpsProjection.x, y: gpsProjection.y }
-            : gpsProjection
-              ? { x: gpsProjection.x, y: gpsProjection.y }
-              : null,
-        latLng: { lat: gps.position.lat, lng: gps.position.lng },
+        mapPoint: projected ? { x: projected.x, y: projected.y } : null,
+        latLng: originLatLng,
         errorHint: !affineInfo.validation.valid
           ? 'Kalibrasi peta belum lengkap untuk memetakan posisi GPS ke Peta Ilustrasi'
           : undefined,
@@ -433,7 +633,10 @@ export function MapView({
       const halte = locations.find((l) => l.id === 'halte-unj-rawamangun');
       return {
         mapPoint: halte ? { x: halte.mapX, y: halte.mapY } : null,
-        latLng: halte && halte.lat !== null && halte.lng !== null ? { lat: halte.lat, lng: halte.lng } : null,
+        latLng:
+          halte && halte.lat !== null && halte.lng !== null
+            ? { lat: halte.lat, lng: halte.lng }
+            : null,
       };
     }
     if (startSource.type === 'manual-building') {
@@ -456,7 +659,17 @@ export function MapView({
       };
     }
     return { mapPoint: null, latLng: null };
-  }, [affineInfo.validation.valid, gps.errorMessage, gps.position, gps.status, gpsProjection, locations, startSource]);
+  }, [
+    affineInfo.matrix,
+    affineInfo.validation.valid,
+    frozenGpsStart,
+    gps.errorMessage,
+    gps.position,
+    hasLiveGpsFix,
+    isLostSignal,
+    locations,
+    startSource,
+  ]);
 
   // Hitung rute otomatis tiap kali target, startSource, mode peta, atau walkGraph berubah
   useEffect(() => {
@@ -542,16 +755,34 @@ export function MapView({
     return () => {
       cancelled = true;
     };
-  }, [affineInfo.matrix?.metersPerMapUnit, mapMode, resolvedStart, routeTargetLokasi, startSource, walkGraph]);
+  }, [
+    affineInfo.matrix?.metersPerMapUnit,
+    mapMode,
+    resolvedStart,
+    routeTargetLokasi,
+    startSource,
+    walkGraph,
+  ]);
 
-  // Trigger ketibaan (pose sorak 2 detik + tampilkan bubble notes)
+  // Trigger ketibaan (pose sorak 2 detik + getar ringan + buka Bubble Notes gedung tujuan)
   const triggerArrivalCelebration = useCallback(
-    (target: Lokasi, lastPos: { x?: number; y?: number; lat?: number; lng?: number; facing?: 'left' | 'right' }) => {
+    (
+      target: Lokasi,
+      lastPos: { x?: number; y?: number; lat?: number; lng?: number; facing?: 'left' | 'right' },
+    ) => {
       cancelAnimationAndTimers();
       setIsPreviewing(false);
       setIsLiveGuiding(false);
       const msg = `Sudah sampai di ${target.nama}!`;
       setArrivedMessage(msg);
+
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try {
+          navigator.vibrate([140, 80, 140]);
+        } catch {
+          // Abaikan bila diblokir
+        }
+      }
 
       if (typeof lastPos.x === 'number' && typeof lastPos.y === 'number') {
         setIllustratedWalker({
@@ -577,51 +808,122 @@ export function MapView({
         setIllustratedWalker(null);
         setRealWalker(null);
         onSelectLokasiId(target.id);
+        onDetailOpenChange(true);
         setCameraFollowEnabled(false);
         gps.stopGps();
       }, 2000);
     },
-    [cancelAnimationAndTimers, gps, onSelectLokasiId],
+    [cancelAnimationAndTimers, gps, onDetailOpenChange, onSelectLokasiId],
   );
 
-  // Cek ketibaan saat mode Live GPS aktif
+  // Evaluasi keluar jalur (off-route > ambang 3x berturut-turut, jeda min 10 dtk, lewati saat sinyal lemah)
+  useEffect(() => {
+    if (
+      !isLiveGuiding ||
+      !routeResult?.ok ||
+      !gps.position ||
+      !routeTargetLokasi ||
+      arrivedMessage ||
+      startSource?.type !== 'gps'
+    ) {
+      return;
+    }
+
+    const res = evaluateOffRouteState({
+      consecutiveCount: offRouteCountRef.current,
+      distanceMeters: liveProgress.offRouteMeters,
+      thresholdMeters: gps.campusConfig.offRouteThresholdMeters,
+      isWeakSignal: gps.isWeakSignal || gps.status === 'lost',
+      lastRecalcAtMs: lastRecalcAtRef.current,
+      nowMs: Date.now(),
+      debounceMs: 10000,
+    });
+    offRouteCountRef.current = res.nextCount;
+
+    if (res.shouldRecalculate) {
+      lastRecalcAtRef.current = Date.now();
+      setFrozenGpsStart({ lat: gps.position.lat, lng: gps.position.lng });
+      setRecalcTick((c) => c + 1);
+      setToastMsg('Rute dihitung ulang');
+    }
+  }, [
+    arrivedMessage,
+    gps.campusConfig.offRouteThresholdMeters,
+    gps.isWeakSignal,
+    gps.position,
+    gps.status,
+    gps.updateCount,
+    isLiveGuiding,
+    liveProgress.offRouteMeters,
+    routeResult?.ok,
+    routeTargetLokasi,
+    startSource?.type,
+  ]);
+
+  // Cek ketibaan saat mode Live GPS aktif (3 perbaikan posisi berturut-turut dalam radius adaptif)
   useEffect(() => {
     if (!isLiveGuiding || !routeTargetLokasi || arrivedMessage) return;
 
-    if (gps.status === 'active' && gps.position) {
+    if (hasLiveGpsFix && gps.position) {
+      let distToTargetMeters: number | null = null;
       if (routeTargetLokasi.lat !== null && routeTargetLokasi.lng !== null) {
-        const dist = haversineDistanceMeters(
+        distToTargetMeters = haversineDistanceMeters(
           gps.position.lat,
           gps.position.lng,
           routeTargetLokasi.lat,
           routeTargetLokasi.lng,
         );
-        if (dist <= 18) {
-          triggerArrivalCelebration(routeTargetLokasi, {
-            lat: routeTargetLokasi.lat,
-            lng: routeTargetLokasi.lng,
-            x: routeTargetLokasi.mapX,
-            y: routeTargetLokasi.mapY,
-          });
-          return;
-        }
-      }
-
-      if (gpsProjection && !gpsProjection.clamped) {
+      } else if (
+        rawGpsProjection &&
+        !rawGpsProjection.clamped &&
+        affineInfo.matrix?.metersPerMapUnit
+      ) {
         const endPt =
           routeResult?.ok && routeResult.points.length > 0
             ? routeResult.points[routeResult.points.length - 1]
             : { x: routeTargetLokasi.mapX, y: routeTargetLokasi.mapY };
-        const distUnits = Math.hypot(gpsProjection.x - endPt.x, gpsProjection.y - endPt.y);
-        if (distUnits <= 35) {
-          triggerArrivalCelebration(routeTargetLokasi, {
-            x: endPt.x,
-            y: endPt.y,
-          });
-        }
+        const distUnits = Math.hypot(rawGpsProjection.x - endPt.x, rawGpsProjection.y - endPt.y);
+        distToTargetMeters = distUnits * affineInfo.matrix.metersPerMapUnit;
+      }
+
+      if (distToTargetMeters === null) return;
+
+      const evalRes = evaluateArrivalState({
+        consecutiveCount: arrivalCountRef.current,
+        distanceToTargetMeters: distToTargetMeters,
+        accuracyMeters: gps.position.accuracy,
+        minArrivalMeters: gps.campusConfig.arrivalRadiusMeters,
+      });
+      arrivalCountRef.current = evalRes.nextCount;
+
+      if (evalRes.arrived) {
+        const endPt =
+          routeResult?.ok && routeResult.points.length > 0
+            ? routeResult.points[routeResult.points.length - 1]
+            : { x: routeTargetLokasi.mapX, y: routeTargetLokasi.mapY };
+        triggerArrivalCelebration(routeTargetLokasi, {
+          lat: routeTargetLokasi.lat ?? gps.position.lat,
+          lng: routeTargetLokasi.lng ?? gps.position.lng,
+          x: endPt.x,
+          y: endPt.y,
+          facing: gps.facing,
+        });
       }
     }
-  }, [arrivedMessage, gps.position, gps.status, gpsProjection, isLiveGuiding, routeResult, routeTargetLokasi, triggerArrivalCelebration]);
+  }, [
+    affineInfo.matrix?.metersPerMapUnit,
+    arrivedMessage,
+    gps.campusConfig.arrivalRadiusMeters,
+    gps.facing,
+    gps.position,
+    gps.updateCount,
+    hasLiveGpsFix,
+    isLiveGuiding,
+    rawGpsProjection,
+    routeResult,
+    routeTargetLokasi,
+    triggerArrivalCelebration,
+  ]);
 
   // Loop animasi Pratinjau Rute dengan requestAnimationFrame berbasis jarak
   useEffect(() => {
@@ -722,6 +1024,8 @@ export function MapView({
 
   const handleOpenRouteForLokasi = (lokasi: Lokasi) => {
     cancelAnimationAndTimers();
+    offRouteCountRef.current = 0;
+    arrivalCountRef.current = 0;
     setArrivedMessage(null);
     setIllustratedWalker(null);
     setRealWalker(null);
@@ -729,7 +1033,8 @@ export function MapView({
     setIsLiveGuiding(false);
     setRouteTargetId(lokasi.id);
     setTapPickMode(false);
-    if (gps.status === 'active') {
+    if (hasLiveGpsFix && gps.position) {
+      setFrozenGpsStart({ lat: gps.position.lat, lng: gps.position.lng });
       setStartSource({ type: 'gps' });
     } else {
       setStartSource(null);
@@ -748,7 +1053,7 @@ export function MapView({
     previewPhaseRef.current = 0;
     setPreviewPaused(false);
     setIsPreviewing(true);
-    setCameraFollowEnabled(true);
+    setCameraFollowEnabled(gps.settings.followCamera);
   };
 
   const handleRestartPreview = () => {
@@ -757,20 +1062,22 @@ export function MapView({
     setArrivedMessage(null);
     setPreviewPaused(false);
     setIsPreviewing(true);
-    setCameraFollowEnabled(true);
+    setCameraFollowEnabled(gps.settings.followCamera);
   };
 
   const handleStartLiveGuidance = () => {
-    if (gps.status !== 'active') {
+    if (!hasLiveGpsFix) {
       gps.requestStartGps();
       return;
     }
+    offRouteCountRef.current = 0;
+    arrivalCountRef.current = 0;
     setIsPreviewing(false);
     setArrivedMessage(null);
     setIllustratedWalker(null);
     setRealWalker(null);
     setIsLiveGuiding(true);
-    setCameraFollowEnabled(true);
+    setCameraFollowEnabled(gps.settings.followCamera);
   };
 
   const handleMapMarkerClick = (lokasi: Lokasi) => {
@@ -977,6 +1284,8 @@ export function MapView({
   };
 
   const hideBubbleDuringNavigation = Boolean(isPreviewing || isLiveGuiding);
+  const statusChip = getGpsStatusChipMeta(gps.status, gps.isWeakSignal);
+  const effectiveTapPick = tapPickMode || simulatePickMode;
 
   return (
     <div className="space-y-4">
@@ -987,68 +1296,99 @@ export function MapView({
               type="button"
               onClick={onBackHome}
               aria-label="Kembali ke Beranda"
-              className="unj-btn min-h-[42px] min-w-[42px] w-10 h-10 rounded-full bg-[var(--bg-surface)] text-[var(--text-primary)] flex items-center justify-center shrink-0"
+              className="unj-btn min-h-[44px] min-w-[44px] w-11 h-11 rounded-full bg-[var(--bg-surface)] text-[var(--text-primary)] flex items-center justify-center shrink-0"
             >
-              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              <ArrowLeft className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
             </button>
           )}
           <div>
-            <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[var(--text-primary)]">
+            <h1 className="hand-drawn-wobble font-display text-xl sm:text-2xl font-bold text-[var(--text-primary)]">
               Peta Kampus UNJ
             </h1>
             {kampus === 'A' && (
-              <p className="text-xs font-semibold text-[var(--text-muted)] tabular-nums">
+              <p className="text-[13px] font-semibold text-[var(--text-secondary)] tabular-nums">
                 Menampilkan {visibleLocations.length} dari {locations.length} lokasi Kampus A
               </p>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {kampus === 'A' && (
             <>
+              <span
+                aria-label={`Status GPS: ${statusChip.label}`}
+                className={`px-3 py-1.5 rounded-xl text-[13px] font-bold whitespace-nowrap ${statusChip.className}`}
+              >
+                GPS: {statusChip.label}
+              </span>
+
               <button
                 type="button"
                 onClick={() => onMapModeChange(mapMode === 'ilustrasi' ? 'nyata' : 'ilustrasi')}
                 aria-label="Ganti lapisan peta"
-                className="unj-btn min-h-[42px] min-w-[42px] px-3 rounded-full bg-[var(--bg-surface)] text-[var(--text-primary)] text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                className="unj-btn min-h-[44px] min-w-[44px] px-3 rounded-xl bg-[var(--bg-surface)] text-[var(--text-primary)] text-[13px] font-bold inline-flex items-center justify-center gap-1.5"
               >
-                <Layers className="w-4 h-4 text-[#2E5A44] dark:text-[#F7CA52]" aria-hidden="true" />
+                <Layers className="w-5 h-5 text-[var(--teal)]" strokeWidth={2.25} aria-hidden="true" />
                 <span className="hidden sm:inline">
                   {mapMode === 'ilustrasi' ? 'Ilustrasi' : 'Nyata'}
                 </span>
               </button>
+
               <button
                 type="button"
                 onClick={() => {
-                  if (gps.status === 'active' || gps.status === 'out-of-campus') {
+                  if (
+                    gps.status === 'active' ||
+                    gps.status === 'weak' ||
+                    gps.status === 'lost' ||
+                    gps.status === 'out-of-campus' ||
+                    gps.status === 'simulating'
+                  ) {
                     gps.stopGps();
                     setToastMsg('Pemantauan GPS dihentikan');
                   } else {
                     gps.requestStartGps();
                   }
                 }}
-                className={`unj-btn min-h-[42px] px-4 rounded-full text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  gps.status === 'active'
-                    ? 'bg-[#3C8C74] text-white'
+                className={`min-h-[44px] px-4 rounded-xl text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                  hasLiveGpsFix
+                    ? 'unj-btn bg-[var(--hijau)] text-[var(--text-on-hijau)]'
                     : gps.status === 'out-of-campus'
-                      ? 'bg-[#F7CA52] text-[#26221C]'
-                      : 'bg-[#2E5A44] text-white'
+                      ? 'unj-btn bg-[var(--kuning)] text-[#0B3B3E]'
+                      : 'unj-btn-primary bg-[var(--teal)] text-[var(--text-on-teal)]'
                 }`}
               >
-                <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
+                <Crosshair className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                 <span>
-                  {gps.status === 'active'
-                    ? 'GPS Aktif'
-                    : gps.status === 'requesting'
-                      ? 'Mencari GPS...'
-                      : 'Lokasi Saya'}
+                  {gps.isSimulating
+                    ? 'Matikan Simulasi'
+                    : hasLiveGpsFix || gps.status === 'lost'
+                      ? 'GPS Aktif'
+                      : gps.status === 'requesting'
+                        ? 'Mencari GPS...'
+                        : 'Lokasi Saya'}
                 </span>
               </button>
             </>
           )}
         </div>
       </div>
+
+      {simulatePickMode && (
+        <div className="unj-card rounded-2xl bg-[var(--kuning)] px-4 py-2.5 flex items-center justify-between gap-2 text-[13px] font-bold text-[#0B3B3E]">
+          <span>Mode pilih simulasi aktif: ketuk titik di peta untuk menempatkan posisi uji.</span>
+          {onFinishSimulatePick && (
+            <button
+              type="button"
+              onClick={onFinishSimulatePick}
+              className="unj-btn min-h-[36px] px-3 rounded-xl bg-[var(--bg-surface)] text-[var(--text-primary)] text-[13px] font-bold shrink-0"
+            >
+              Batal
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Baris chip kampus horizontal */}
       <div
@@ -1065,19 +1405,12 @@ export function MapView({
               role="tab"
               aria-selected={active}
               onClick={() => setKampus(item.id)}
-              className={`relative min-h-[40px] px-4 rounded-full border text-xs font-bold whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2E5A44] ${
+              className={`unj-btn min-h-[42px] px-4 rounded-xl text-[13px] font-bold whitespace-nowrap shrink-0 transition-colors ${
                 active
-                  ? 'border-[#2E5A44] text-[#26221C]'
-                  : 'border-[var(--border-neutral)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-soft)]'
+                  ? 'bg-[var(--kuning)] text-[#0B3B3E]'
+                  : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-soft)]'
               }`}
             >
-              {active && (
-                <motion.span
-                  layoutId="kampusChipActive"
-                  transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-                  className="absolute inset-0 rounded-full bg-[#F7CA52] -z-10"
-                />
-              )}
               {item.label}
             </button>
           );
@@ -1121,7 +1454,7 @@ export function MapView({
 
             {/* Saklar 2 mode peta */}
             <div
-              className="lg:col-span-5 grid grid-cols-2 gap-1.5 p-1.5 rounded-full border border-[var(--border-neutral)] bg-[var(--bg-surface)]"
+              className="lg:col-span-5 grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)]"
               role="group"
               aria-label="Mode tampilan peta"
             >
@@ -1139,18 +1472,13 @@ export function MapView({
                     type="button"
                     onClick={() => onMapModeChange(modeItem.id)}
                     aria-pressed={active}
-                    className={`relative min-h-[40px] px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition-colors z-10 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2E5A44] ${
-                      active ? 'text-white' : 'text-[var(--text-secondary)]'
+                    className={`min-h-[42px] px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-[var(--teal)] text-[var(--text-on-teal)] border-2 border-[var(--border-card)]'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)]'
                     }`}
                   >
-                    {active && (
-                      <motion.span
-                        layoutId="mapModeActivePill"
-                        transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-                        className="absolute inset-0 rounded-full bg-[#2E5A44] -z-10"
-                      />
-                    )}
-                    <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <Icon className="w-5 h-5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
                     <span>{modeItem.label}</span>
                   </button>
                 );
@@ -1160,7 +1488,7 @@ export function MapView({
 
           {/* Filter Kategori & Cepat Fasilitas Dalam Gedung */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
               {KATEGORI_TABS.map((tab) => {
                 const active = kategori === tab.id;
                 return (
@@ -1169,9 +1497,9 @@ export function MapView({
                     type="button"
                     onClick={() => onKategoriChange(tab.id)}
                     aria-pressed={active}
-                    className={`unj-btn min-h-[40px] px-3.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 ${
+                    className={`unj-btn min-h-[42px] px-3.5 rounded-xl text-[13px] font-bold whitespace-nowrap shrink-0 ${
                       active
-                        ? 'bg-[#2E5A44] text-white'
+                        ? 'bg-[var(--teal)] text-[var(--text-on-teal)]'
                         : 'bg-[var(--bg-surface)] text-[var(--text-secondary)]'
                     }`}
                   >
@@ -1183,7 +1511,7 @@ export function MapView({
 
             {onNoteKategoriChange && (
               <div
-                className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
+                className="flex items-center gap-2 overflow-x-auto pb-0.5"
                 role="group"
                 aria-label="Filter fasilitas di dalam gedung"
               >
@@ -1196,13 +1524,13 @@ export function MapView({
                       type="button"
                       onClick={() => onNoteKategoriChange(active ? 'semua' : chip.id)}
                       aria-pressed={active}
-                      className={`unj-btn min-h-[38px] px-3 rounded-full text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                      className={`unj-btn min-h-[40px] px-3 rounded-xl text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                         active
-                          ? 'bg-[#F4C430] text-[#132A1E]'
-                          : 'bg-[var(--bg-cream)] text-[var(--text-primary)]'
+                          ? 'bg-[var(--kuning)] text-[#0B3B3E]'
+                          : 'bg-[var(--bg-canvas)] text-[var(--text-primary)]'
                       }`}
                     >
-                      <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <Icon className="w-4 h-4 shrink-0" strokeWidth={2.25} aria-hidden="true" />
                       <span>{chip.label}</span>
                     </button>
                   );
@@ -1213,15 +1541,15 @@ export function MapView({
 
           {/* Sub-chip Fasilitas */}
           {kategori === 'fasilitas' && fasilitasSubChips.length > 0 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
               <button
                 type="button"
                 onClick={() => setSubKategori('semua')}
                 aria-pressed={subKategori === 'semua'}
-                className={`min-h-[38px] px-3 rounded-full border text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
+                className={`unj-btn min-h-[40px] px-3.5 rounded-xl text-[13px] font-bold whitespace-nowrap shrink-0 ${
                   subKategori === 'semua'
-                    ? 'border-[#1B5E3B] bg-[#2A9D8F] text-white'
-                    : 'border-[var(--border-neutral)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                    ? 'bg-[var(--hijau)] text-[var(--text-on-hijau)]'
+                    : 'bg-[var(--bg-surface)] text-[var(--text-secondary)]'
                 }`}
               >
                 Semua Fasilitas
@@ -1234,10 +1562,10 @@ export function MapView({
                     type="button"
                     onClick={() => setSubKategori(sub)}
                     aria-pressed={active}
-                    className={`min-h-[38px] px-3 rounded-full border text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
+                    className={`unj-btn min-h-[40px] px-3.5 rounded-xl text-[13px] font-bold whitespace-nowrap shrink-0 ${
                       active
-                        ? 'border-[#1B5E3B] bg-[#2A9D8F] text-white'
-                        : 'border-[var(--border-neutral)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                        ? 'bg-[var(--hijau)] text-[var(--text-on-hijau)]'
+                        : 'bg-[var(--bg-surface)] text-[var(--text-secondary)]'
                     }`}
                   >
                     {sub}
@@ -1251,21 +1579,21 @@ export function MapView({
           {adminUnlocked && (
             <section
               aria-label="Mode Admin Kalibrasi dan Edit Jalur"
-              className="unj-card rounded-2xl bg-[var(--bg-cream)] p-4 space-y-2.5"
+              className="unj-card rounded-2xl bg-[var(--bg-surface)] p-4 space-y-2.5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="flex items-center gap-1.5 font-display text-xs font-bold text-[var(--text-primary)]">
-                    <ShieldCheck className="w-4 h-4 text-[#9E2A2B]" aria-hidden="true" />
+                  <div className="flex items-center gap-1.5 font-display text-sm font-bold text-[var(--text-primary)]">
+                    <ShieldCheck className="w-5 h-5 text-[var(--text-merah)]" strokeWidth={2.25} aria-hidden="true" />
                     <span>Admin Peta &amp; Jalur</span>
                   </div>
-                  <p className="text-[11px] font-bold text-[var(--text-secondary)] tabular-nums">
+                  <p className="text-[13px] font-bold text-[var(--text-secondary)] tabular-nums">
                     {verifiedCount}/{locations.length} terverifikasi · {walkGraph.nodes.length}{' '}
                     simpul jalur
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -1273,10 +1601,10 @@ export function MapView({
                       setEditGraphActive(false);
                     }}
                     aria-pressed={calibrationActive}
-                    className={`unj-btn min-h-[38px] px-3 rounded-xl text-xs font-bold ${
+                    className={`unj-btn min-h-[40px] px-3.5 rounded-xl text-[13px] font-bold ${
                       calibrationActive
-                        ? 'bg-[#9E2A2B] text-white'
-                        : 'bg-[#F4C430] text-[#132A1E]'
+                        ? 'bg-[var(--merah)] text-[var(--text-on-merah)]'
+                        : 'bg-[var(--kuning)] text-[#0B3B3E]'
                     }`}
                   >
                     {calibrationActive ? 'Matikan Kalibrasi' : 'Kalibrasi Titik'}
@@ -1291,13 +1619,13 @@ export function MapView({
                         setSelectedGraphNodeId(null);
                       }}
                       aria-pressed={editGraphActive}
-                      className={`unj-btn min-h-[38px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1 ${
+                      className={`unj-btn min-h-[40px] px-3.5 rounded-xl text-[13px] font-bold inline-flex items-center gap-1.5 ${
                         editGraphActive
-                          ? 'bg-[#0284C7] text-white'
-                          : 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                          ? 'bg-[var(--teal)] text-[var(--text-on-teal)]'
+                          : 'bg-[var(--bg-canvas)] text-[var(--text-primary)]'
                       }`}
                     >
-                      <GitBranch className="w-3.5 h-3.5" aria-hidden="true" />
+                      <GitBranch className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                       <span>{editGraphActive ? 'Selesai Edit Jalur' : 'Edit Jalur'}</span>
                     </button>
                   )}
@@ -1305,12 +1633,12 @@ export function MapView({
               </div>
 
               {calibrationActive && (
-                <div className="space-y-2.5 pt-2 border-t border-[var(--border-neutral)]">
+                <div className="space-y-2.5 pt-2.5 border-t-2 border-[var(--border-muted)]">
                   {mapMode === 'nyata' ? (
                     <>
                       <label
                         htmlFor="map-calibration-target"
-                        className="block text-[11px] font-bold text-[var(--text-primary)]"
+                        className="block text-[13px] font-bold text-[var(--text-primary)]"
                       >
                         Pilih lokasi, lalu ketuk peta atau seret penanda:
                       </label>
@@ -1321,7 +1649,7 @@ export function MapView({
                           setCalibrationTargetId(e.target.value);
                           onSelectLokasiId(e.target.value);
                         }}
-                        className="w-full min-h-[40px] px-2.5 rounded-xl border border-[var(--border-neutral)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-primary)]"
+                        className="w-full min-h-[44px] px-3 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] text-[13px] font-semibold text-[var(--text-primary)]"
                       >
                         {locations.map((lok) => {
                           const ok = lok.lat !== null && lok.lng !== null && lok.koordinatVerified;
@@ -1333,7 +1661,7 @@ export function MapView({
                         })}
                       </select>
                       {calibrationTarget && (
-                        <div className="text-[11px] font-mono text-[var(--text-primary)] tabular-nums">
+                        <div className="text-[13px] font-semibold text-[var(--text-primary)] tabular-nums">
                           Koordinat:{' '}
                           {calibrationTarget.lat !== null && calibrationTarget.lng !== null
                             ? `${calibrationTarget.lat.toFixed(6)}, ${calibrationTarget.lng.toFixed(6)}`
@@ -1343,49 +1671,49 @@ export function MapView({
                     </>
                   ) : (
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold text-[var(--text-primary)]">
+                      <span className="text-[13px] font-semibold text-[var(--text-primary)]">
                         Seret kotak gedung di peta untuk ubah posisi
                         {calibrationTarget
                           ? ` (${calibrationTarget.nama}: ${calibrationTarget.mapX}, ${calibrationTarget.mapY})`
                           : ''}
                       </span>
-                      <label className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)] cursor-pointer">
+                      <label className="inline-flex items-center gap-2 text-[13px] font-bold text-[var(--text-primary)] cursor-pointer">
                         <input
                           type="checkbox"
                           checked={snapToGrid}
                           onChange={(e) => setSnapToGrid(e.target.checked)}
-                          className="w-4 h-4 accent-[#1B5E3B]"
+                          className="w-4 h-4 accent-[var(--teal)]"
                         />
                         <span>Snap grid 5 px</span>
                       </label>
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     {undoSnapshot && (
                       <button
                         type="button"
                         onClick={handleUndoCalibration}
-                        className="unj-btn min-h-[36px] px-2.5 rounded-xl bg-[var(--bg-surface)] text-[11px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1"
+                        className="unj-btn min-h-[40px] px-3 rounded-xl bg-[var(--bg-canvas)] text-[13px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5"
                       >
-                        <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                        <RotateCcw className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                         <span>Batalkan</span>
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={handleExportLocationsJson}
-                      className="unj-btn min-h-[36px] px-2.5 rounded-xl bg-[var(--bg-surface)] text-[11px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1"
+                      className="unj-btn min-h-[40px] px-3 rounded-xl bg-[var(--bg-canvas)] text-[13px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5"
                     >
-                      <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Download className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                       <span>Ekspor JSON</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => importInputRef.current?.click()}
-                      className="unj-btn min-h-[36px] px-2.5 rounded-xl bg-[var(--bg-surface)] text-[11px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1"
+                      className="unj-btn min-h-[40px] px-3 rounded-xl bg-[var(--bg-canvas)] text-[13px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5"
                     >
-                      <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Upload className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                       <span>Impor JSON</span>
                     </button>
                     <input
@@ -1401,44 +1729,44 @@ export function MapView({
               )}
 
               {editGraphActive && mapMode === 'ilustrasi' && (
-                <div className="space-y-2.5 pt-2 border-t border-[var(--border-neutral)]">
-                  <p className="text-[11px] font-semibold text-[var(--text-primary)] leading-snug">
+                <div className="space-y-2.5 pt-2.5 border-t-2 border-[var(--border-muted)]">
+                  <p className="text-[13px] font-semibold text-[var(--text-primary)] leading-snug">
                     Ketuk jalan untuk tambah simpul, seret simpul untuk geser, atau ketuk dua
                     simpul berurutan untuk pasang/hapus jalur penghubung.
                   </p>
 
                   {!graphValidation.valid && (
-                    <div className="rounded-xl border border-[#9E2A2B] bg-[#FFE4E4] px-2.5 py-1.5 text-[11px] font-bold text-[#9E2A2B]">
+                    <div className="rounded-xl border-2 border-[var(--border-card)] bg-[var(--merah)] px-3 py-2 text-[13px] font-bold text-[var(--text-on-merah)]">
                       Peringatan graf: {graphValidation.isolatedNodeIds.length} simpul terisolasi
                       (belum tersambung ke jalan).
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     {selectedGraphNodeId && (
                       <button
                         type="button"
                         onClick={handleGraphDeleteSelectedNode}
-                        className="unj-btn min-h-[36px] px-2.5 rounded-xl bg-[#9E2A2B] text-white text-[11px] font-bold inline-flex items-center gap-1"
+                        className="unj-btn min-h-[40px] px-3 rounded-xl bg-[var(--merah)] text-[var(--text-on-merah)] text-[13px] font-bold inline-flex items-center gap-1.5"
                       >
-                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Trash2 className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                         <span>Hapus Simpul ({selectedGraphNodeId})</span>
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={handleExportWalkGraphJson}
-                      className="tactile-btn min-h-[36px] px-2.5 rounded-[10px] bg-[var(--bg-surface)] text-[11px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1"
+                      className="unj-btn min-h-[40px] px-3 rounded-xl bg-[var(--bg-canvas)] text-[13px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5"
                     >
-                      <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Download className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                       <span>Ekspor walkGraph.json</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => importGraphInputRef.current?.click()}
-                      className="tactile-btn min-h-[36px] px-2.5 rounded-[10px] bg-[var(--bg-surface)] text-[11px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1"
+                      className="unj-btn min-h-[40px] px-3 rounded-xl bg-[var(--bg-canvas)] text-[13px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5"
                     >
-                      <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Upload className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                       <span>Impor walkGraph.json</span>
                     </button>
                     <button
@@ -1448,9 +1776,9 @@ export function MapView({
                         setSelectedGraphNodeId(null);
                         setToastMsg('Graf jalur dikembalikan ke bawaan');
                       }}
-                      className="tactile-btn min-h-[36px] px-2.5 rounded-[10px] bg-[var(--bg-surface)] text-[11px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1"
+                      className="unj-btn min-h-[40px] px-3 rounded-xl bg-[var(--bg-canvas)] text-[13px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5"
                     >
-                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                      <RotateCcw className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                       <span>Reset Graf</span>
                     </button>
                     <input
@@ -1485,6 +1813,9 @@ export function MapView({
                   companion={profile.companion}
                   outfit={profile.outfit}
                   accentColor={profile.accentColor}
+                  almetPreset={profile.almetPreset}
+                  almetOpenMode={profile.almetOpenMode}
+                  hasLanyard={profile.hasLanyard}
                   calibrationMode={calibrationActive}
                   snapToGrid={snapToGrid}
                   onCalibrateIllustration={handleIllustrationCalibration}
@@ -1492,14 +1823,33 @@ export function MapView({
                   routeStartPoint={resolvedStart.mapPoint}
                   routeTargetLokasi={routeTargetLokasi}
                   walkerState={illustratedWalker}
-                  gpsActiveOnMap={gps.status === 'active'}
+                  gpsActiveOnMap={showGpsMarkerOnMap}
                   gpsAffineValid={affineInfo.validation.valid}
-                  gpsProjection={gpsProjection}
-                  gpsAccuracyMeters={gps.position?.accuracy ?? null}
+                  gpsProjection={displayedGpsProjection}
+                  gpsAccuracyMeters={displayedGpsPosition?.accuracy ?? null}
                   metersPerMapUnit={affineInfo.matrix?.metersPerMapUnit ?? null}
                   isWeakSignal={gps.isWeakSignal}
-                  tapPickMode={tapPickMode}
+                  isLostSignal={isLostSignal}
+                  gpsMoving={gps.isMoving}
+                  gpsFacing={gps.facing}
+                  showAccuracyCircle={gps.settings.showAccuracyCircle}
+                  tapPickMode={effectiveTapPick}
+                  simulatePickMode={simulatePickMode}
                   onTapPickMapPoint={(x, y) => {
+                    if (simulatePickMode) {
+                      if (affineInfo.matrix) {
+                        const geo = mapXYToLatLng(x, y, affineInfo.matrix);
+                        if (geo) {
+                          gps.startSimulatedPoint(geo.lat, geo.lng, 8);
+                          onFinishSimulatePick?.();
+                          setToastMsg('Titik simulasi GPS ditempatkan');
+                          return;
+                        }
+                      }
+                      onMapModeChange('nyata');
+                      setToastMsg('Kalibrasi Peta Ilustrasi belum cukup — ketuk titik di Peta Nyata');
+                      return;
+                    }
                     setStartSource({ type: 'manual-tap', mapX: x, mapY: y });
                     setTapPickMode(false);
                     setToastMsg(`Titik awal diatur pada (${x}, ${y})`);
@@ -1531,19 +1881,31 @@ export function MapView({
                   companion={profile.companion}
                   outfit={profile.outfit}
                   accentColor={profile.accentColor}
+                  almetPreset={profile.almetPreset}
+                  almetOpenMode={profile.almetOpenMode}
+                  hasLanyard={profile.hasLanyard}
                   isActive={isActiveTab && mapMode === 'nyata'}
                   calibrationMode={calibrationActive}
                   onCalibrationPick={handleRealMapCalibrationPick}
-                  gpsPosition={gps.status === 'active' ? gps.position : null}
+                  gpsPosition={showGpsMarkerOnMap ? displayedGpsPosition : null}
                   isWeakSignal={gps.isWeakSignal}
+                  isLostSignal={isLostSignal}
+                  showAccuracyCircle={gps.settings.showAccuracyCircle}
                   gpsMoving={gps.isMoving}
                   gpsFacing={gps.facing}
                   routeLatLngPoints={routeResult?.ok ? routeResult.latLngPoints : null}
                   routeStartLatLng={resolvedStart.latLng}
                   routeTargetLokasi={routeTargetLokasi}
                   walkerState={realWalker}
-                  tapPickMode={tapPickMode}
+                  tapPickMode={effectiveTapPick}
+                  simulatePickMode={simulatePickMode}
                   onTapPickLatLng={(lat, lng) => {
+                    if (simulatePickMode) {
+                      gps.startSimulatedPoint(lat, lng, 8);
+                      onFinishSimulatePick?.();
+                      setToastMsg('Titik simulasi GPS ditempatkan');
+                      return;
+                    }
                     setStartSource({ type: 'manual-tap', lat, lng });
                     setTapPickMode(false);
                     setToastMsg('Titik awal dipilih dari Peta Nyata');
@@ -1566,6 +1928,9 @@ export function MapView({
                   gpsDistanceFromCampus={gps.distanceFromCampusMeters}
                   gpsErrorMessage={gps.errorMessage}
                   isWeakSignal={gps.isWeakSignal}
+                  distanceUnit={gps.settings.distanceUnit}
+                  remainingDistanceMeters={liveProgress.remainingMeters}
+                  remainingSeconds={liveProgress.remainingSeconds}
                   startSource={startSource}
                   tapPickMode={tapPickMode}
                   routeResult={routeResult}
@@ -1595,21 +1960,21 @@ export function MapView({
               )}
 
               {/* Legenda kecil yang bisa dilipat */}
-              <div className="rounded-2xl border border-[var(--border-neutral)] bg-[var(--bg-surface)] px-3.5 py-2">
+              <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] px-3.5 py-2.5">
                 <button
                   type="button"
                   onClick={() => setLegendOpen((prev) => !prev)}
                   aria-expanded={legendOpen}
-                  className="w-full min-h-[34px] flex items-center justify-between text-xs font-bold text-[var(--text-secondary)]"
+                  className="w-full min-h-[36px] flex items-center justify-between text-[13px] font-bold text-[var(--text-secondary)]"
                 >
                   <span className="inline-flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-[#1B5E3B] dark:text-[#F4C430]" aria-hidden="true" />
+                    <Layers className="w-4 h-4 text-[var(--teal)]" strokeWidth={2.25} aria-hidden="true" />
                     <span>Legenda Penanda Peta</span>
                   </span>
                   {legendOpen ? (
-                    <ChevronUp className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <ChevronUp className="w-4 h-4 shrink-0" strokeWidth={2.25} aria-hidden="true" />
                   ) : (
-                    <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <ChevronDown className="w-4 h-4 shrink-0" strokeWidth={2.25} aria-hidden="true" />
                   )}
                 </button>
 
@@ -1621,30 +1986,30 @@ export function MapView({
                       exit={{ opacity: 0, height: 0 }}
                       className="overflow-hidden"
                     >
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 mt-2 border-t border-[var(--border-neutral)] text-[11px] font-semibold text-[var(--text-secondary)]">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2.5 mt-2 border-t-2 border-[var(--border-muted)] text-[13px] font-semibold text-[var(--text-secondary)]">
                         <span className="inline-flex items-center gap-1.5">
-                          <span className="w-3 h-3 rounded-full bg-[#1B5E3B]" aria-hidden="true" />
+                          <span className="w-3.5 h-3.5 rounded-full bg-[var(--teal)] border-2 border-[var(--border-card)]" aria-hidden="true" />
                           Gedung &amp; Fakultas
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                          <span className="w-3 h-3 rounded-full bg-[#E09F3E]" aria-hidden="true" />
+                          <span className="w-3.5 h-3.5 rounded-full bg-[var(--kuning)] border-2 border-[var(--border-card)]" aria-hidden="true" />
                           Kantin &amp; Kafe
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                          <span className="w-3 h-3 rounded-full bg-[#2A9D8F]" aria-hidden="true" />
+                          <span className="w-3.5 h-3.5 rounded-full bg-[var(--hijau)] border-2 border-[var(--border-card)]" aria-hidden="true" />
                           Fasilitas
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                          <span className="w-3 h-3 rounded-full bg-[#9E2A2B]" aria-hidden="true" />
+                          <span className="w-3.5 h-3.5 rounded-full bg-[var(--merah)] border-2 border-[var(--border-card)]" aria-hidden="true" />
                           Terpilih
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                          <span className="w-4 h-1 rounded-full bg-[#0284C7]" aria-hidden="true" />
+                          <span className="w-4 h-1.5 rounded-full bg-[var(--merah)]" aria-hidden="true" />
                           Rute Jalan
                         </span>
                         <span className="inline-flex items-center gap-1.5">
                           <span
-                            className="w-3 h-3 rounded-full border-2 border-dashed border-[#E09F3E]"
+                            className="w-3.5 h-3.5 rounded-full border-2 border-dashed border-[var(--border-card)]"
                             aria-hidden="true"
                           />
                           Posisi perkiraan
@@ -1658,7 +2023,7 @@ export function MapView({
 
             {/* Kolom Kanan (Desktop): Kartu Terpilih & Daftar Lokasi */}
             <div className="lg:col-span-5 space-y-3">
-              {/* Kartu Lokasi Terpilih ala Floating Card Mockup */}
+              {/* Kartu Lokasi Terpilih */}
               <AnimatePresence mode="wait">
                 {selectedLokasi && !routeTargetLokasi && (
                   <motion.section
@@ -1668,47 +2033,39 @@ export function MapView({
                     exit={{ opacity: 0, y: 6 }}
                     transition={{ duration: 0.18 }}
                     aria-label="Kartu lokasi terpilih"
-                    className="unj-card rounded-[28px] bg-[var(--bg-surface)] p-4 space-y-3"
+                    className="unj-card rounded-[24px] bg-[var(--bg-surface)] p-4 space-y-3"
                   >
                     <div className="flex items-center gap-3">
                       <div
-                        className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
-                          selectedLokasi.kategori === 'fnb'
-                            ? 'bg-[#FDF2D2] text-[#B57B27] dark:bg-[#2F2815] dark:text-[#F7CA52]'
-                            : selectedLokasi.kategori === 'fasilitas'
-                              ? 'bg-[#DCF0E6] text-[#2E5A44] dark:bg-[#193023] dark:text-[#6EE7B7]'
-                              : 'bg-[#E9F1E4] text-[#2E5A44] dark:bg-[#1B3325] dark:text-[#8CD2A9]'
-                        }`}
+                        className="w-12 h-12 rounded-2xl border-2 border-[var(--border-card)] flex items-center justify-center shrink-0"
+                        style={{
+                          backgroundColor: getMarkerColor(selectedLokasi.kategori, false),
+                          color: selectedLokasi.kategori === 'fnb' ? '#0B3B3E' : '#FFFDF5',
+                        }}
                       >
-                        {selectedLokasi.kategori === 'fnb' ? (
-                          <Coffee className="w-5 h-5" aria-hidden="true" />
-                        ) : selectedLokasi.kategori === 'fasilitas' ? (
-                          <Compass className="w-5 h-5" aria-hidden="true" />
-                        ) : (
-                          <Building2 className="w-5 h-5" aria-hidden="true" />
-                        )}
+                        <KategoriIcon kategori={selectedLokasi.kategori} />
                       </div>
 
                       <div className="min-w-0 flex-1 space-y-1">
-                        <div className="font-display text-base font-extrabold text-[var(--text-primary)] leading-snug truncate">
+                        <div className="font-display text-base font-bold text-[var(--text-primary)] leading-snug truncate">
                           {selectedLokasi.nama}
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-                          <span className="font-bold text-[#2E5A44] dark:text-[#F7CA52]">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--text-secondary)]">
+                          <span className="font-bold text-[var(--teal)]">
                             {KATEGORI_LABEL_MAP[selectedLokasi.kategori]}
                           </span>
                           <span>·</span>
                           <span>{ZONA_LABELS[selectedLokasi.zona]}</span>
                           {distanceById.has(selectedLokasi.id) && (
-                            <span className="font-bold text-[#0369A1] dark:text-[#7DD3FC] tabular-nums">
-                              · {distanceById.get(selectedLokasi.id)} m
+                            <span className="font-bold text-[var(--teal)] tabular-nums">
+                              · {formatDistanceId(distanceById.get(selectedLokasi.id) ?? 0, gps.settings.distanceUnit)}
                             </span>
                           )}
                           {selectedLokasi.lat !== null &&
                             selectedLokasi.lng !== null &&
                             !selectedLokasi.koordinatVerified && (
-                              <span className="font-semibold text-[#C34A42] dark:text-[#FCA5A5]">
+                              <span className="font-semibold text-[var(--text-merah)]">
                                 · Posisi perkiraan
                               </span>
                             )}
@@ -1719,33 +2076,39 @@ export function MapView({
                         type="button"
                         onClick={() => onDetailOpenChange(true)}
                         aria-label={`Buka detail ${selectedLokasi.nama}`}
-                        className="w-9 h-9 rounded-full bg-[var(--bg-canvas)] border border-[var(--border-neutral)] text-[var(--text-primary)] flex items-center justify-center shrink-0 hover:bg-[var(--bg-sage)]/50"
+                        className="unj-btn w-10 h-10 rounded-full bg-[var(--bg-canvas)] text-[var(--text-primary)] flex items-center justify-center shrink-0"
                       >
-                        <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                        <ChevronRight className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
                       </button>
                     </div>
 
-                    <p className="text-xs text-[var(--text-secondary)] truncate bg-[var(--bg-canvas)] rounded-2xl px-3.5 py-2 border border-[var(--border-neutral)]">
+                    <p
+                      className={`text-[var(--text-secondary)] truncate bg-[var(--bg-canvas)] rounded-2xl px-3.5 py-2 border-2 border-[var(--border-card)] ${
+                        selectedLokasi.bubbleNotes.length > 0
+                          ? 'font-hand text-lg text-[var(--text-primary)] -rotate-[0.4deg]'
+                          : 'text-[13px]'
+                      }`}
+                    >
                       {selectedLokasi.bubbleNotes.length > 0
                         ? `“${selectedLokasi.bubbleNotes[0].teks}”`
                         : 'Belum ada info fasilitas di gedung ini.'}
                     </p>
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-2.5">
                       <button
                         type="button"
                         onClick={() => handleOpenRouteForLokasi(selectedLokasi)}
-                        className="unj-btn min-h-[44px] px-3 rounded-full bg-[#2E5A44] text-white text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
+                        className="unj-btn-primary min-h-[46px] px-3 rounded-2xl bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
                       >
-                        <Navigation className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <Navigation className="w-4 h-4 shrink-0" strokeWidth={2.25} aria-hidden="true" />
                         <span>Antar Aku ke Sini</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => onDetailOpenChange(true)}
-                        className="unj-btn min-h-[44px] px-3 rounded-full bg-[#F7CA52] text-[#26221C] text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
+                        className="unj-btn min-h-[46px] px-3 rounded-2xl bg-[var(--kuning)] text-[#0B3B3E] text-[13px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
                       >
-                        <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <Info className="w-4 h-4 shrink-0" strokeWidth={2.25} aria-hidden="true" />
                         <span>Detail Gedung</span>
                       </button>
                     </div>
@@ -1804,25 +2167,32 @@ export function MapView({
                         onClick={() => handlePickFromListOrSearch(lokasi, debouncedQuery)}
                         className={`unj-btn w-full min-h-[64px] rounded-2xl p-3.5 text-left flex items-center gap-3 ${
                           isSelected
-                            ? 'bg-[#FFF8E1] dark:bg-[#2F2815] ring-2 ring-[#9E2A2B]/40'
-                            : 'bg-[var(--bg-surface)]'
+                            ? 'bg-[var(--kuning)] text-[#0B3B3E]'
+                            : 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
                         }`}
                       >
                         <span
                           aria-hidden="true"
-                          className="w-10 h-10 rounded-xl text-white flex items-center justify-center shrink-0"
-                          style={{ backgroundColor: pinColor }}
+                          className="w-11 h-11 rounded-xl border-2 border-[var(--border-card)] flex items-center justify-center shrink-0"
+                          style={{
+                            backgroundColor: pinColor,
+                            color: !isSelected && lokasi.kategori === 'fnb' ? '#0B3B3E' : '#FFFDF5',
+                          }}
                         >
                           <KategoriIcon kategori={lokasi.kategori} />
                         </span>
 
                         <div className="min-w-0 flex-1">
-                          <div className="font-display text-sm sm:text-base font-bold text-[var(--text-primary)] truncate">
+                          <div
+                            className={`font-display text-sm sm:text-base font-bold truncate ${
+                              isSelected ? 'text-[#0B3B3E]' : 'text-[var(--text-primary)]'
+                            }`}
+                          >
                             {parts.map((part, idx) =>
                               part.matched ? (
                                 <mark
                                   key={idx}
-                                  className="bg-[#FFF8E1] text-[#9E2A2B] border border-[#F4C430] rounded px-0.5"
+                                  className="bg-[var(--kuning)] text-[#0B3B3E] border-2 border-[var(--border-card)] rounded px-1"
                                 >
                                   {part.text}
                                 </mark>
@@ -1831,9 +2201,15 @@ export function MapView({
                               ),
                             )}
                           </div>
-                          <div className="text-xs text-[var(--text-secondary)] truncate">
+                          <div
+                            className={`text-[13px] truncate ${
+                              isSelected ? 'text-[#0B3B3E]/85' : 'text-[var(--text-secondary)]'
+                            }`}
+                          >
                             {ZONA_LABELS[lokasi.zona]}
-                            {distM !== undefined ? ` · ${distM} m` : ''}
+                            {distM !== undefined
+                              ? ` · ${formatDistanceId(distM, gps.settings.distanceUnit)}`
+                              : ''}
                             {lokasi.subKategori ? ` · ${lokasi.subKategori}` : ''}
                             {matchingNotes.length > 0
                               ? ` · ${matchingNotes.map((n) => n.lantai ?? 'Area luar').join(', ')}`
@@ -1843,20 +2219,26 @@ export function MapView({
                           </div>
                         </div>
 
-                        <div className="shrink-0 flex items-center gap-1.5 text-[var(--text-muted)]">
+                        <div
+                          className={`shrink-0 flex items-center gap-1.5 ${
+                            isSelected ? 'text-[#0B3B3E]' : 'text-[var(--text-secondary)]'
+                          }`}
+                        >
                           {lokasi.bubbleNotes.length > 0 && (
                             <MessageSquare
-                              className="w-4 h-4 text-[#E09F3E]"
+                              className="w-4 h-4"
+                              strokeWidth={2.25}
                               aria-label="Memiliki info fasilitas"
                             />
                           )}
                           {isFav && (
                             <Heart
-                              className="w-4 h-4 text-[#9E2A2B] fill-current"
+                              className="w-4 h-4 text-[var(--text-merah)] fill-current"
+                              strokeWidth={2.25}
                               aria-label="Lokasi favorit"
                             />
                           )}
-                          <MapPin className="w-4 h-4" aria-hidden="true" />
+                          <MapPin className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                         </div>
                       </button>
                     );
@@ -1897,7 +2279,7 @@ export function MapView({
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
-            className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 max-w-[420px] w-[calc(100%-2rem)] rounded-2xl border border-[#F4C430] bg-[#1B5E3B] text-white px-4 py-2.5 text-xs font-bold text-center shadow-xl"
+            className="unj-card fixed bottom-20 left-1/2 -translate-x-1/2 z-50 max-w-[420px] w-[calc(100%-2rem)] rounded-2xl bg-[var(--teal)] text-[var(--text-on-teal)] px-4 py-2.5 text-[13px] font-bold text-center"
           >
             {toastMsg}
           </motion.div>

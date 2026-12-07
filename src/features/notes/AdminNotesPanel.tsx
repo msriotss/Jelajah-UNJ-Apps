@@ -55,7 +55,6 @@ export function AdminNotesPanel({
   const [saving, setSaving] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  // State "Kelola Catatan" filterable global table & bulk verify
   const [tableLokasiFilter, setTableLokasiFilter] = useState<string>('semua');
   const [tableKategoriFilter, setTableKategoriFilter] = useState<BubbleNoteKategori | 'semua'>(
     'semua',
@@ -73,7 +72,6 @@ export function AdminNotesPanel({
     return () => window.clearTimeout(timer);
   }, [toastMsg]);
 
-  // Tangani deep-link dari "Buka catatan" di Kotak Masuk Koma-san
   useEffect(() => {
     if (!focusRequest) return;
     const targetLok = locations.find((l) => l.id === focusRequest.lokasiId);
@@ -354,13 +352,13 @@ export function AdminNotesPanel({
   };
 
   return (
-    <div className="space-y-4 rounded-2xl border border-[var(--border-neutral)] bg-[var(--bg-canvas)] p-4">
+    <div className="space-y-4 rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-display text-sm font-extrabold text-[var(--text-primary)]">
+          <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
             Kelola Bubble Notes
           </h3>
-          <p className="text-[11px] text-[var(--text-secondary)] tabular-nums">
+          <p className="text-[13px] text-[var(--text-secondary)] tabular-nums">
             Total {totalNotesCount} catatan aktif
           </p>
         </div>
@@ -369,17 +367,17 @@ export function AdminNotesPanel({
           <button
             type="button"
             onClick={handleExportNotes}
-            className="unj-btn min-h-[38px] px-3 rounded-xl bg-[var(--bg-surface)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1"
+            className="unj-btn min-h-[38px] px-3 rounded-xl bg-[var(--bg-surface)] text-[13px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1"
           >
-            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            <Download className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
             <span>Ekspor</span>
           </button>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="unj-btn min-h-[38px] px-3 rounded-xl bg-[var(--bg-surface)] text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1"
+            className="unj-btn min-h-[38px] px-3 rounded-xl bg-[var(--bg-surface)] text-[13px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1"
           >
-            <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+            <Upload className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
             <span>Impor</span>
           </button>
           <input
@@ -394,14 +392,14 @@ export function AdminNotesPanel({
       </div>
 
       {/* Saklar Sub-Tab Editor Lokasi vs Tabel Kelola Catatan */}
-      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl border border-[var(--border-neutral)] bg-[var(--bg-surface)]">
+      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)]">
         <button
           type="button"
           onClick={() => setSubTab('editor')}
           aria-pressed={subTab === 'editor'}
-          className={`min-h-[38px] px-3 rounded-lg text-xs font-bold transition-colors ${
+          className={`min-h-[38px] px-3 rounded-lg text-[13px] font-bold transition-colors ${
             subTab === 'editor'
-              ? 'bg-[#1B5E3B] text-white'
+              ? 'bg-[var(--teal)] text-[var(--text-on-teal)]'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
           }`}
         >
@@ -411,9 +409,9 @@ export function AdminNotesPanel({
           type="button"
           onClick={() => setSubTab('table')}
           aria-pressed={subTab === 'table'}
-          className={`min-h-[38px] px-3 rounded-lg text-xs font-bold transition-colors ${
+          className={`min-h-[38px] px-3 rounded-lg text-[13px] font-bold transition-colors ${
             subTab === 'table'
-              ? 'bg-[#1B5E3B] text-white'
+              ? 'bg-[var(--teal)] text-[var(--text-on-teal)]'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
           }`}
         >
@@ -426,7 +424,7 @@ export function AdminNotesPanel({
           <div>
             <label
               htmlFor="admin-note-lokasi"
-              className="block text-xs font-bold text-[var(--text-primary)] mb-1"
+              className="block text-[13px] font-bold text-[var(--text-primary)] mb-1"
             >
               Lokasi
             </label>
@@ -438,7 +436,7 @@ export function AdminNotesPanel({
                 resetForm();
                 setConfirmDeleteId(null);
               }}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--border-neutral)] bg-[var(--bg-surface)] text-sm text-[var(--text-primary)] focus:border-[#1B5E3B] focus:outline-none"
+              className="w-full min-h-[44px] px-3 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] text-sm font-semibold text-[var(--text-primary)]"
             >
               {locations.map((lok) => (
                 <option key={lok.id} value={lok.id}>
@@ -450,9 +448,9 @@ export function AdminNotesPanel({
 
           <form
             onSubmit={handleSaveNote}
-            className="space-y-2.5 rounded-2xl border border-[var(--border-neutral)] bg-[var(--bg-surface)] p-3.5"
+            className="space-y-3 rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] p-3.5"
           >
-            <div className="text-xs font-bold text-[var(--text-primary)]">
+            <div className="text-[13px] font-bold text-[var(--text-primary)]">
               {editingNoteId ? 'Edit Catatan' : 'Tambah Catatan Baru'}
             </div>
 
@@ -460,7 +458,7 @@ export function AdminNotesPanel({
               <div>
                 <label
                   htmlFor="admin-note-kategori"
-                  className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1"
+                  className="block text-[13px] font-semibold text-[var(--text-secondary)] mb-1"
                 >
                   Kategori
                 </label>
@@ -468,7 +466,7 @@ export function AdminNotesPanel({
                   id="admin-note-kategori"
                   value={kategori}
                   onChange={(e) => setKategori(e.target.value as BubbleNoteKategori)}
-                  className="w-full min-h-[42px] px-2.5 rounded-xl border border-[var(--border-neutral)] bg-[var(--bg-canvas)] text-xs text-[var(--text-primary)] focus:border-[#1B5E3B] focus:outline-none"
+                  className="w-full min-h-[42px] px-2.5 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] text-[13px] font-semibold text-[var(--text-primary)]"
                 >
                   {BUBBLE_CATEGORY_LIST.map((cat) => (
                     <option key={cat.id} value={cat.id}>
@@ -481,7 +479,7 @@ export function AdminNotesPanel({
               <div>
                 <label
                   htmlFor="admin-note-lantai"
-                  className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1"
+                  className="block text-[13px] font-semibold text-[var(--text-secondary)] mb-1"
                 >
                   Lantai (kosong = Area luar)
                 </label>
@@ -491,7 +489,7 @@ export function AdminNotesPanel({
                   value={lantai}
                   onChange={(e) => setLantai(e.target.value)}
                   placeholder="cth: Lantai 6"
-                  className="w-full min-h-[42px] px-2.5 rounded-xl border border-[var(--border-neutral)] bg-[var(--bg-canvas)] text-xs text-[var(--text-primary)] focus:border-[#1B5E3B] focus:outline-none"
+                  className="w-full min-h-[42px] px-2.5 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] text-[13px] text-[var(--text-primary)]"
                 />
                 <datalist id="admin-floor-suggestions">
                   {FLOOR_SUGGESTIONS.map((f) => (
@@ -504,7 +502,7 @@ export function AdminNotesPanel({
             <div>
               <label
                 htmlFor="admin-note-teks"
-                className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1"
+                className="block text-[13px] font-semibold text-[var(--text-secondary)] mb-1"
               >
                 Teks info (minimal 8, maks 120 karakter)
               </label>
@@ -515,26 +513,26 @@ export function AdminNotesPanel({
                 value={teks}
                 onChange={(e) => setTeks(e.target.value)}
                 placeholder="Contoh: Di SFD lantai 6 ada musala"
-                className="w-full p-2.5 rounded-xl border border-[var(--border-neutral)] bg-[var(--bg-canvas)] text-xs text-[var(--text-primary)] focus:border-[#1B5E3B] focus:outline-none"
+                className="w-full p-2.5 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] text-[13px] text-[var(--text-primary)]"
               />
-              <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] mt-0.5">
+              <div className="flex items-center justify-between text-[13px] text-[var(--text-secondary)] mt-0.5">
                 <span>Sumber otomatis: tim</span>
                 <span className="tabular-nums">{teks.trim().length}/120</span>
               </div>
             </div>
 
-            <label className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)] min-h-[36px] cursor-pointer">
+            <label className="flex items-center gap-2 text-[13px] font-semibold text-[var(--text-primary)] min-h-[36px] cursor-pointer">
               <input
                 type="checkbox"
                 checked={diverifikasi}
                 onChange={(e) => setDiverifikasi(e.target.checked)}
-                className="w-4 h-4 rounded accent-[#1B5E3B]"
+                className="w-4 h-4 accent-[var(--teal)]"
               />
               <span>Tandai sudah diverifikasi</span>
             </label>
 
             {formError && (
-              <p role="alert" className="text-xs font-bold text-[#9E2A2B] dark:text-[#FCA5A5]">
+              <p role="alert" className="text-[13px] font-bold text-[var(--text-merah)]">
                 {formError}
               </p>
             )}
@@ -543,16 +541,16 @@ export function AdminNotesPanel({
               <button
                 type="submit"
                 disabled={saving}
-                className="unj-btn flex-1 min-h-[42px] px-3 rounded-xl bg-[#1B5E3B] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                className="unj-btn-primary flex-1 min-h-[44px] px-3 rounded-xl bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
               >
-                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                <Plus className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                 <span>{editingNoteId ? 'Simpan Perubahan' : 'Simpan Catatan'}</span>
               </button>
               {editingNoteId && (
                 <button
                   type="button"
                   onClick={resetForm}
-                  className="unj-btn min-h-[42px] px-3 rounded-xl bg-[var(--bg-canvas)] text-xs font-bold text-[var(--text-secondary)]"
+                  className="unj-btn min-h-[44px] px-3 rounded-xl bg-[var(--bg-canvas)] text-[13px] font-bold text-[var(--text-secondary)]"
                 >
                   Batal
                 </button>
@@ -562,12 +560,12 @@ export function AdminNotesPanel({
 
           {selectedLokasi && (
             <div className="space-y-2">
-              <div className="text-xs font-bold text-[var(--text-secondary)]">
+              <div className="text-[13px] font-bold text-[var(--text-secondary)]">
                 Catatan di {selectedLokasi.nama} ({selectedLokasi.bubbleNotes.length})
               </div>
 
               {selectedLokasi.bubbleNotes.length === 0 ? (
-                <p className="text-xs text-[var(--text-muted)] py-2">
+                <p className="text-[13px] text-[var(--text-secondary)] py-2">
                   Belum ada catatan untuk lokasi ini.
                 </p>
               ) : (
@@ -579,17 +577,17 @@ export function AdminNotesPanel({
                     return (
                       <div
                         key={note.id}
-                        className={`rounded-2xl border p-3 space-y-2 ${meta.bgClass} ${meta.borderClass} ${meta.textClass}`}
+                        className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] p-3 space-y-2 text-[var(--text-primary)]"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 text-[11px] font-bold">
-                              <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <div className="flex items-center gap-1.5 text-[13px] font-bold">
+                              <Icon className="w-4 h-4 text-[var(--teal)] shrink-0" strokeWidth={2.25} aria-hidden="true" />
                               <span>{meta.label}</span>
                               <span>·</span>
                               <span>{formatFloorLabel(note.lantai)}</span>
                             </div>
-                            <p className="text-xs font-semibold mt-1">{note.teks}</p>
+                            <p className="text-sm font-semibold mt-1">{note.teks}</p>
                           </div>
                         </div>
 
@@ -597,16 +595,20 @@ export function AdminNotesPanel({
                           <button
                             type="button"
                             onClick={() => handleToggleVerify(selectedLokasi, note)}
-                            className="min-h-[34px] px-2.5 rounded-lg border border-current/25 bg-white/75 dark:bg-slate-900/60 text-[11px] font-bold inline-flex items-center gap-1"
+                            className="min-h-[36px] px-2.5 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] text-[13px] font-bold inline-flex items-center gap-1"
                           >
                             {note.diverifikasi ? (
                               <>
-                                <CheckCircle2 className="w-3.5 h-3.5 text-[#1B5E3B]" aria-hidden="true" />
-                                <span>Diverifikasi</span>
+                                <CheckCircle2
+                                  className="w-4 h-4 text-[var(--text-hijau)]"
+                                  strokeWidth={2.25}
+                                  aria-hidden="true"
+                                />
+                                <span className="text-[var(--text-hijau)]">Diverifikasi</span>
                               </>
                             ) : (
                               <>
-                                <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                                <HelpCircle className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                                 <span>Tandai Terverifikasi</span>
                               </>
                             )}
@@ -617,9 +619,9 @@ export function AdminNotesPanel({
                               type="button"
                               onClick={() => handleStartEdit(selectedLokasi.id, note)}
                               aria-label="Edit catatan"
-                              className="min-h-[34px] px-2.5 rounded-lg border border-current/25 bg-white/75 dark:bg-slate-900/60 text-[11px] font-bold inline-flex items-center gap-1"
+                              className="min-h-[36px] px-2.5 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] text-[13px] font-bold inline-flex items-center gap-1"
                             >
-                              <Pencil className="w-3 h-3" aria-hidden="true" />
+                              <Pencil className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                               <span>Edit</span>
                             </button>
 
@@ -628,9 +630,9 @@ export function AdminNotesPanel({
                                 type="button"
                                 onClick={() => setConfirmDeleteId(note.id)}
                                 aria-label="Hapus catatan"
-                                className="min-h-[34px] px-2.5 rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 text-[11px] font-bold inline-flex items-center gap-1"
+                                className="min-h-[36px] px-2.5 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-merah)] text-[13px] font-bold inline-flex items-center gap-1"
                               >
-                                <Trash2 className="w-3 h-3" aria-hidden="true" />
+                                <Trash2 className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                                 <span>Hapus</span>
                               </button>
                             ) : (
@@ -638,14 +640,14 @@ export function AdminNotesPanel({
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteNote(selectedLokasi, note.id)}
-                                  className="min-h-[34px] px-2.5 rounded-lg bg-[#9E2A2B] text-white text-[11px] font-bold"
+                                  className="min-h-[36px] px-2.5 rounded-xl border-2 border-[var(--border-card)] bg-[var(--merah)] text-[var(--text-on-merah)] text-[13px] font-bold"
                                 >
                                   Ya, Hapus
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteId(null)}
-                                  className="min-h-[34px] px-2 rounded-lg border border-current/25 text-[11px] font-semibold"
+                                  className="min-h-[36px] px-2.5 rounded-xl border-2 border-[var(--border-card)] text-[13px] font-bold"
                                 >
                                   Batal
                                 </button>
@@ -662,14 +664,13 @@ export function AdminNotesPanel({
           )}
         </>
       ) : (
-        /* Tab Kelola Catatan Global + Verifikasi Massal */
         <div className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <select
               aria-label="Filter lokasi"
               value={tableLokasiFilter}
               onChange={(e) => setTableLokasiFilter(e.target.value)}
-              className="min-h-[40px] px-2.5 rounded-xl border border-[var(--border-neutral)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-primary)]"
+              className="min-h-[42px] px-2.5 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] text-[13px] font-semibold text-[var(--text-primary)]"
             >
               <option value="semua">Semua Lokasi</option>
               {locations
@@ -687,7 +688,7 @@ export function AdminNotesPanel({
               onChange={(e) =>
                 setTableKategoriFilter(e.target.value as BubbleNoteKategori | 'semua')
               }
-              className="min-h-[40px] px-2.5 rounded-xl border border-[var(--border-neutral)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-primary)]"
+              className="min-h-[42px] px-2.5 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] text-[13px] font-semibold text-[var(--text-primary)]"
             >
               <option value="semua">Semua Kategori</option>
               {BUBBLE_CATEGORY_LIST.map((cat) => (
@@ -703,7 +704,7 @@ export function AdminNotesPanel({
               onChange={(e) =>
                 setTableVerifyFilter(e.target.value as 'semua' | 'verified' | 'unverified')
               }
-              className="min-h-[40px] px-2.5 rounded-xl border border-[var(--border-neutral)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-primary)]"
+              className="min-h-[42px] px-2.5 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] text-[13px] font-semibold text-[var(--text-primary)]"
             >
               <option value="semua">Semua Status</option>
               <option value="verified">Diverifikasi</option>
@@ -711,9 +712,9 @@ export function AdminNotesPanel({
             </select>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-neutral)] px-3 py-2">
-            <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-              <Filter className="w-3.5 h-3.5" aria-hidden="true" />
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--bg-surface)] border-2 border-[var(--border-card)] px-3 py-2">
+            <div className="flex items-center gap-2 text-[13px] text-[var(--text-secondary)]">
+              <Filter className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
               <span className="tabular-nums">
                 {allNoteRows.length} catatan cocok · {selectedBulkKeys.size} dipilih
               </span>
@@ -730,7 +731,7 @@ export function AdminNotesPanel({
                       setSelectedBulkKeys(new Set(allNoteRows.map((r) => r.key)));
                     }
                   }}
-                  className="text-xs font-bold text-[#1B5E3B] dark:text-[#F4C430] hover:underline"
+                  className="text-[13px] font-bold text-[var(--teal)] hover:underline"
                 >
                   {selectedBulkKeys.size === allNoteRows.length ? 'Batal pilih' : 'Pilih semua'}
                 </button>
@@ -739,16 +740,16 @@ export function AdminNotesPanel({
                 type="button"
                 disabled={selectedBulkKeys.size === 0}
                 onClick={handleBulkVerifySelected}
-                className="unj-btn min-h-[36px] px-3 rounded-xl bg-[#1B5E3B] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-45"
+                className="unj-btn min-h-[38px] px-3 rounded-xl bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold inline-flex items-center gap-1.5 disabled:opacity-45"
               >
-                <CheckSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                <CheckSquare className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                 <span>Tandai terverifikasi</span>
               </button>
             </div>
           </div>
 
           {allNoteRows.length === 0 ? (
-            <p className="text-xs text-[var(--text-muted)] text-center py-4">
+            <p className="text-[13px] text-[var(--text-secondary)] text-center py-4">
               Tidak ada catatan yang cocok dengan filter ini.
             </p>
           ) : (
@@ -759,37 +760,37 @@ export function AdminNotesPanel({
                 return (
                   <div
                     key={key}
-                    className="rounded-xl border border-[var(--border-neutral)] bg-[var(--bg-surface)] p-3 flex items-start gap-2.5"
+                    className="rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] p-3 flex items-start gap-2.5"
                   >
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => handleToggleBulkSelect(key)}
                       aria-label={`Pilih catatan ${note.teks}`}
-                      className="mt-1 w-4 h-4 rounded accent-[#1B5E3B] shrink-0"
+                      className="mt-1 w-4 h-4 accent-[var(--teal)] shrink-0"
                     />
                     <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                      <div className="flex flex-wrap items-center justify-between gap-1 text-[13px]">
                         <span className="font-bold text-[var(--text-primary)]">
                           {lokasi.nama} · {meta.label} · {formatFloorLabel(note.lantai)}
                         </span>
                         <span
                           className={`font-bold ${
                             note.diverifikasi
-                              ? 'text-[#1B5E3B] dark:text-[#48BFA8]'
-                              : 'text-[var(--text-muted)]'
+                              ? 'text-[var(--text-hijau)]'
+                              : 'text-[var(--text-secondary)]'
                           }`}
                         >
                           {note.diverifikasi ? 'Diverifikasi' : 'Belum diverifikasi'}
                         </span>
                       </div>
-                      <p className="text-xs text-[var(--text-secondary)]">{note.teks}</p>
+                      <p className="text-[13px] text-[var(--text-secondary)]">{note.teks}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleStartEdit(lokasi.id, note)}
                       aria-label={`Edit catatan di ${lokasi.nama}`}
-                      className="min-h-[34px] px-2.5 rounded-lg border border-[var(--border-neutral)] text-[11px] font-bold text-[var(--text-primary)] shrink-0"
+                      className="min-h-[36px] px-3 rounded-xl border-2 border-[var(--border-card)] text-[13px] font-bold text-[var(--text-primary)] shrink-0"
                     >
                       Edit
                     </button>
@@ -809,7 +810,7 @@ export function AdminNotesPanel({
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
-            className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 max-w-[420px] w-[calc(100%-2rem)] rounded-2xl border border-[#F4C430] bg-[#1B5E3B] text-white px-4 py-2.5 text-xs font-bold text-center shadow-xl"
+            className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 max-w-[420px] w-[calc(100%-2rem)] rounded-2xl unj-card bg-[var(--teal)] text-[var(--text-on-teal)] px-4 py-2.5 text-[13px] font-bold text-center"
           >
             {toastMsg}
           </motion.div>

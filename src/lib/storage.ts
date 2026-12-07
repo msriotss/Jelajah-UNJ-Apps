@@ -1,7 +1,12 @@
 import type {
+  AlmetOpenMode,
+  AlmetPresetId,
+  AvatarAccentId,
   BubbleNote,
   BubbleNoteKategori,
   CalibratedPoint,
+  GpsCampusConfig,
+  GpsSettings,
   KomaSanDraft,
   KomaSanEntry,
   KomaSanKategori,
@@ -26,6 +31,8 @@ export const STORAGE_KEYS = {
   CALIBRATION: 'jelajahunj:calibration',
   NOTES: 'jelajahunj:notes',
   WALK_GRAPH: 'jelajahunj:walkGraph',
+  GPS_SETTINGS: 'jelajahunj:gpsSettings',
+  GPS_CAMPUS_CONFIG: 'jelajahunj:gpsCampusConfig',
   ADMIN_UNLOCKED: 'jelajahunj:adminUnlocked',
   ADMIN_PIN_FAILS: 'jelajahunj:adminPinFails',
   ADMIN_LOCK_UNTIL: 'jelajahunj:adminLockUntil',
@@ -35,9 +42,57 @@ export const DEFAULT_PROFILE: UserProfile = {
   onboardingDone: false,
   companion: 'uno',
   outfit: 'almamater',
-  accentColor: 'green',
+  accentColor: 'teal',
+  almetPreset: 'teal',
+  almetOpenMode: 'ditutup',
+  hasLanyard: false,
   updatedAt: new Date(0).toISOString(),
 };
+
+export const DEFAULT_GPS_SETTINGS: GpsSettings = {
+  mode: 'akurat',
+  weakThresholdMeters: 50,
+  minDistanceMeters: 2,
+  smoothing: 'ringan',
+  snapToRoute: true,
+  followCamera: true,
+  showAccuracyCircle: true,
+  wakeLock: false,
+  compassHeading: true,
+  distanceUnit: 'otomatis',
+};
+
+export const DEFAULT_GPS_CAMPUS_CONFIG: GpsCampusConfig = {
+  centerLat: -6.1945,
+  centerLng: 106.8788,
+  campusRadiusMeters: 1500,
+  defaultWeakThresholdMeters: 50,
+  offRouteThresholdMeters: 25,
+  arrivalRadiusMeters: 15,
+  updatedAt: new Date(0).toISOString(),
+};
+
+function normalizeAccentId(raw: unknown): AvatarAccentId {
+  switch (raw) {
+    case 'teal':
+    case 'green':
+      return 'teal';
+    case 'kuning':
+    case 'gold':
+      return 'kuning';
+    case 'krem':
+    case 'cream':
+      return 'krem';
+    case 'hijau':
+    case 'sage':
+      return 'hijau';
+    case 'merah':
+    case 'crimson':
+      return 'merah';
+    default:
+      return 'teal';
+  }
+}
 
 export function readProfile(): UserProfile {
   try {
@@ -46,14 +101,15 @@ export function readProfile(): UserProfile {
       return DEFAULT_PROFILE;
     }
     const parsed = JSON.parse(raw) as Partial<UserProfile>;
-    const accentColor =
-      parsed.accentColor === 'gold' ||
-      parsed.accentColor === 'cream' ||
-      parsed.accentColor === 'sage' ||
-      parsed.accentColor === 'crimson' ||
-      parsed.accentColor === 'green'
-        ? parsed.accentColor
-        : 'green';
+    const accentColor = normalizeAccentId(parsed.accentColor);
+    const almetPreset: AlmetPresetId =
+      parsed.almetPreset === 'kuning' ||
+      parsed.almetPreset === 'teal-kuning' ||
+      parsed.almetPreset === 'teal'
+        ? parsed.almetPreset
+        : 'teal';
+    const almetOpenMode: AlmetOpenMode =
+      parsed.almetOpenMode === 'dibuka' ? 'dibuka' : 'ditutup';
     return {
       onboardingDone: Boolean(parsed.onboardingDone),
       companion: parsed.companion === 'jeje' ? 'jeje' : 'uno',
@@ -65,6 +121,9 @@ export function readProfile(): UserProfile {
           ? parsed.outfit
           : 'almamater',
       accentColor,
+      almetPreset,
+      almetOpenMode,
+      hasLanyard: Boolean(parsed.hasLanyard),
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString(),
     };
   } catch {
@@ -100,6 +159,118 @@ export function writeTheme(theme: ThemeMode): void {
     window.localStorage.setItem(STORAGE_KEYS.THEME, theme);
   } catch {
     // Abaikan jika penyimpanan browser dibatasi
+  }
+}
+
+export function sanitizeGpsSettings(raw: unknown): GpsSettings {
+  if (!raw || typeof raw !== 'object') {
+    return { ...DEFAULT_GPS_SETTINGS };
+  }
+  const obj = raw as Partial<GpsSettings>;
+  const mode =
+    obj.mode === 'seimbang' || obj.mode === 'hemat-baterai' || obj.mode === 'akurat'
+      ? obj.mode
+      : DEFAULT_GPS_SETTINGS.mode;
+  const smoothing =
+    obj.smoothing === 'mati' || obj.smoothing === 'ringan' || obj.smoothing === 'sedang'
+      ? obj.smoothing
+      : DEFAULT_GPS_SETTINGS.smoothing;
+  const weakThresholdMeters =
+    typeof obj.weakThresholdMeters === 'number' && Number.isFinite(obj.weakThresholdMeters)
+      ? Math.min(100, Math.max(10, Math.round(obj.weakThresholdMeters)))
+      : DEFAULT_GPS_SETTINGS.weakThresholdMeters;
+  const minDistanceMeters =
+    typeof obj.minDistanceMeters === 'number' && Number.isFinite(obj.minDistanceMeters)
+      ? Math.min(10, Math.max(1, Math.round(obj.minDistanceMeters)))
+      : DEFAULT_GPS_SETTINGS.minDistanceMeters;
+
+  return {
+    mode,
+    weakThresholdMeters,
+    minDistanceMeters,
+    smoothing,
+    snapToRoute: obj.snapToRoute !== undefined ? Boolean(obj.snapToRoute) : DEFAULT_GPS_SETTINGS.snapToRoute,
+    followCamera: obj.followCamera !== undefined ? Boolean(obj.followCamera) : DEFAULT_GPS_SETTINGS.followCamera,
+    showAccuracyCircle:
+      obj.showAccuracyCircle !== undefined
+        ? Boolean(obj.showAccuracyCircle)
+        : DEFAULT_GPS_SETTINGS.showAccuracyCircle,
+    wakeLock: obj.wakeLock !== undefined ? Boolean(obj.wakeLock) : DEFAULT_GPS_SETTINGS.wakeLock,
+    compassHeading:
+      obj.compassHeading !== undefined
+        ? Boolean(obj.compassHeading)
+        : DEFAULT_GPS_SETTINGS.compassHeading,
+    distanceUnit: obj.distanceUnit === 'meter' ? 'meter' : 'otomatis',
+  };
+}
+
+export function readGpsSettings(): GpsSettings {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.GPS_SETTINGS);
+    if (!raw) return { ...DEFAULT_GPS_SETTINGS };
+    return sanitizeGpsSettings(JSON.parse(raw));
+  } catch {
+    return { ...DEFAULT_GPS_SETTINGS };
+  }
+}
+
+export function writeGpsSettings(settings: GpsSettings): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.GPS_SETTINGS, JSON.stringify(settings));
+  } catch {
+    // Abaikan
+  }
+}
+
+export function sanitizeGpsCampusConfig(raw: unknown): GpsCampusConfig {
+  if (!raw || typeof raw !== 'object') {
+    return { ...DEFAULT_GPS_CAMPUS_CONFIG };
+  }
+  const obj = raw as Partial<GpsCampusConfig>;
+  return {
+    centerLat:
+      typeof obj.centerLat === 'number' && Number.isFinite(obj.centerLat)
+        ? Number(obj.centerLat.toFixed(6))
+        : DEFAULT_GPS_CAMPUS_CONFIG.centerLat,
+    centerLng:
+      typeof obj.centerLng === 'number' && Number.isFinite(obj.centerLng)
+        ? Number(obj.centerLng.toFixed(6))
+        : DEFAULT_GPS_CAMPUS_CONFIG.centerLng,
+    campusRadiusMeters:
+      typeof obj.campusRadiusMeters === 'number' && Number.isFinite(obj.campusRadiusMeters)
+        ? Math.min(10000, Math.max(200, Math.round(obj.campusRadiusMeters)))
+        : DEFAULT_GPS_CAMPUS_CONFIG.campusRadiusMeters,
+    defaultWeakThresholdMeters:
+      typeof obj.defaultWeakThresholdMeters === 'number' && Number.isFinite(obj.defaultWeakThresholdMeters)
+        ? Math.min(100, Math.max(10, Math.round(obj.defaultWeakThresholdMeters)))
+        : DEFAULT_GPS_CAMPUS_CONFIG.defaultWeakThresholdMeters,
+    offRouteThresholdMeters:
+      typeof obj.offRouteThresholdMeters === 'number' && Number.isFinite(obj.offRouteThresholdMeters)
+        ? Math.min(100, Math.max(10, Math.round(obj.offRouteThresholdMeters)))
+        : DEFAULT_GPS_CAMPUS_CONFIG.offRouteThresholdMeters,
+    arrivalRadiusMeters:
+      typeof obj.arrivalRadiusMeters === 'number' && Number.isFinite(obj.arrivalRadiusMeters)
+        ? Math.min(50, Math.max(15, Math.round(obj.arrivalRadiusMeters)))
+        : DEFAULT_GPS_CAMPUS_CONFIG.arrivalRadiusMeters,
+    updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : new Date().toISOString(),
+  };
+}
+
+export function readLocalGpsCampusConfig(): GpsCampusConfig {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.GPS_CAMPUS_CONFIG);
+    if (!raw) return { ...DEFAULT_GPS_CAMPUS_CONFIG };
+    return sanitizeGpsCampusConfig(JSON.parse(raw));
+  } catch {
+    return { ...DEFAULT_GPS_CAMPUS_CONFIG };
+  }
+}
+
+export function writeLocalGpsCampusConfig(config: GpsCampusConfig): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.GPS_CAMPUS_CONFIG, JSON.stringify(config));
+  } catch {
+    // Abaikan
   }
 }
 

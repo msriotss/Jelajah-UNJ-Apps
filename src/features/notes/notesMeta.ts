@@ -1,107 +1,104 @@
+import type { ComponentType } from 'react';
 import {
   ArrowUpDown,
   DoorOpen,
   Droplets,
   Info,
-  MoonStar,
   PlugZap,
   Utensils,
   Wifi,
-  type LucideIcon,
 } from 'lucide-react';
+import { MasjidIcon } from '../../components/CustomIcons';
 import type { BubbleNote, BubbleNoteKategori } from '../../types';
+
+export type BubbleCategoryIcon = ComponentType<{
+  className?: string;
+  strokeWidth?: number;
+  'aria-hidden'?: boolean | 'true' | 'false';
+}>;
 
 export interface BubbleCategoryMeta {
   id: BubbleNoteKategori;
   label: string;
-  icon: LucideIcon;
+  icon: BubbleCategoryIcon;
   bgClass: string;
   borderClass: string;
   textClass: string;
   badgeBgClass: string;
-  dotColor: string;
 }
 
 export const BUBBLE_CATEGORY_META: Record<BubbleNoteKategori, BubbleCategoryMeta> = {
   musala: {
     id: 'musala',
     label: 'Musala',
-    icon: MoonStar,
-    bgClass: 'bg-emerald-50 dark:bg-emerald-950/50',
-    borderClass: 'border-emerald-300 dark:border-emerald-700',
-    textClass: 'text-emerald-900 dark:text-emerald-100',
-    badgeBgClass: 'bg-emerald-100 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200',
-    dotColor: '#10B981',
+    icon: MasjidIcon,
+    bgClass: 'bg-[var(--bg-canvas)]',
+    borderClass: 'border-[var(--border-card)]',
+    textClass: 'text-[var(--text-primary)]',
+    badgeBgClass: 'bg-[var(--hijau)] text-[var(--text-on-hijau)]',
   },
   toilet: {
     id: 'toilet',
     label: 'Toilet',
     icon: Droplets,
-    bgClass: 'bg-sky-50 dark:bg-sky-950/50',
-    borderClass: 'border-sky-300 dark:border-sky-700',
-    textClass: 'text-sky-900 dark:text-sky-100',
-    badgeBgClass: 'bg-sky-100 dark:bg-sky-900/70 text-sky-800 dark:text-sky-200',
-    dotColor: '#0EA5E9',
+    bgClass: 'bg-[var(--bg-canvas)]',
+    borderClass: 'border-[var(--border-card)]',
+    textClass: 'text-[var(--text-primary)]',
+    badgeBgClass: 'bg-[var(--air)] text-[var(--teal-tua)]',
   },
   lift: {
     id: 'lift',
     label: 'Lift',
     icon: ArrowUpDown,
-    bgClass: 'bg-purple-50 dark:bg-purple-950/50',
-    borderClass: 'border-purple-300 dark:border-purple-700',
-    textClass: 'text-purple-900 dark:text-purple-100',
-    badgeBgClass: 'bg-purple-100 dark:bg-purple-900/70 text-purple-800 dark:text-purple-200',
-    dotColor: '#A855F7',
+    bgClass: 'bg-[var(--bg-canvas)]',
+    borderClass: 'border-[var(--border-card)]',
+    textClass: 'text-[var(--text-primary)]',
+    badgeBgClass: 'bg-[var(--teal)] text-[var(--text-on-teal)]',
   },
   kantin: {
     id: 'kantin',
     label: 'Kantin',
     icon: Utensils,
-    bgClass: 'bg-orange-50 dark:bg-orange-950/50',
-    borderClass: 'border-orange-300 dark:border-orange-700',
-    textClass: 'text-orange-900 dark:text-orange-100',
-    badgeBgClass: 'bg-orange-100 dark:bg-orange-900/70 text-orange-800 dark:text-orange-200',
-    dotColor: '#F97316',
+    bgClass: 'bg-[var(--bg-canvas)]',
+    borderClass: 'border-[var(--border-card)]',
+    textClass: 'text-[var(--text-primary)]',
+    badgeBgClass: 'bg-[var(--kuning)] text-[var(--text-on-kuning)]',
   },
   ruang: {
     id: 'ruang',
     label: 'Ruang',
     icon: DoorOpen,
-    bgClass: 'bg-pink-50 dark:bg-pink-950/50',
-    borderClass: 'border-pink-300 dark:border-pink-700',
-    textClass: 'text-pink-900 dark:text-pink-100',
-    badgeBgClass: 'bg-pink-100 dark:bg-pink-900/70 text-pink-800 dark:text-pink-200',
-    dotColor: '#EC4899',
+    bgClass: 'bg-[var(--bg-canvas)]',
+    borderClass: 'border-[var(--border-card)]',
+    textClass: 'text-[var(--text-primary)]',
+    badgeBgClass: 'bg-[var(--merah)] text-[var(--text-on-merah)]',
   },
   wifi: {
     id: 'wifi',
     label: 'Wi-Fi',
     icon: Wifi,
-    bgClass: 'bg-cyan-50 dark:bg-cyan-950/50',
-    borderClass: 'border-cyan-300 dark:border-cyan-700',
-    textClass: 'text-cyan-900 dark:text-cyan-100',
-    badgeBgClass: 'bg-cyan-100 dark:bg-cyan-900/70 text-cyan-800 dark:text-cyan-200',
-    dotColor: '#06B6D4',
+    bgClass: 'bg-[var(--bg-canvas)]',
+    borderClass: 'border-[var(--border-card)]',
+    textClass: 'text-[var(--text-primary)]',
+    badgeBgClass: 'bg-[var(--air)] text-[var(--teal-tua)]',
   },
   colokan: {
     id: 'colokan',
     label: 'Colokan',
     icon: PlugZap,
-    bgClass: 'bg-amber-50 dark:bg-amber-950/50',
-    borderClass: 'border-amber-300 dark:border-amber-700',
-    textClass: 'text-amber-950 dark:text-amber-100',
-    badgeBgClass: 'bg-amber-100 dark:bg-amber-900/70 text-amber-900 dark:text-amber-200',
-    dotColor: '#EAB308',
+    bgClass: 'bg-[var(--bg-canvas)]',
+    borderClass: 'border-[var(--border-card)]',
+    textClass: 'text-[var(--text-primary)]',
+    badgeBgClass: 'bg-[var(--kuning)] text-[var(--text-on-kuning)]',
   },
   lainnya: {
     id: 'lainnya',
     label: 'Lainnya',
     icon: Info,
-    bgClass: 'bg-slate-100 dark:bg-slate-800/80',
-    borderClass: 'border-slate-300 dark:border-slate-600',
-    textClass: 'text-slate-900 dark:text-slate-100',
-    badgeBgClass: 'bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200',
-    dotColor: '#64748B',
+    bgClass: 'bg-[var(--bg-canvas)]',
+    borderClass: 'border-[var(--border-card)]',
+    textClass: 'text-[var(--text-primary)]',
+    badgeBgClass: 'bg-[var(--bg-surface-soft)] text-[var(--text-primary)]',
   },
 };
 

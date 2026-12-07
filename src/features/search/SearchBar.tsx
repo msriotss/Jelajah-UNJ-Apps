@@ -44,11 +44,29 @@ const KATEGORI_GROUP_LABEL: Record<Kategori, string> = {
 function GroupIcon({ kategori }: { kategori: Kategori }) {
   switch (kategori) {
     case 'gedung':
-      return <Building2 className="w-4 h-4 text-[#2E5A44] dark:text-[#78C798] shrink-0" aria-hidden="true" />;
+      return (
+        <Building2
+          className="w-5 h-5 text-[var(--teal)] shrink-0"
+          strokeWidth={2.25}
+          aria-hidden="true"
+        />
+      );
     case 'fnb':
-      return <Coffee className="w-4 h-4 text-[#E09F3E] shrink-0" aria-hidden="true" />;
+      return (
+        <Coffee
+          className="w-5 h-5 text-[var(--text-primary)] shrink-0"
+          strokeWidth={2.25}
+          aria-hidden="true"
+        />
+      );
     case 'fasilitas':
-      return <Compass className="w-4 h-4 text-[#3C8C74] shrink-0" aria-hidden="true" />;
+      return (
+        <Compass
+          className="w-5 h-5 text-[var(--text-hijau)] shrink-0"
+          strokeWidth={2.25}
+          aria-hidden="true"
+        />
+      );
   }
 }
 
@@ -161,14 +179,15 @@ export function SearchBar({
     <div ref={containerRef} className="space-y-2.5 relative">
       <form onSubmit={handleFormSubmit} className="flex items-center gap-2" role="search">
         <div
-          className={`relative flex-1 flex items-center rounded-full border border-[var(--border-neutral)] bg-[var(--bg-surface)] shadow-[0_8px_24px_-8px_rgba(46,90,68,0.16)] focus-within:border-[#2E5A44] transition-colors ${
-            integratedSubmit ? 'p-1.5 pl-4' : ''
+          className={`relative flex-1 flex items-center rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-surface-alt)] shadow-[var(--shadow-sticker)] ${
+            integratedSubmit ? 'p-1.5 pl-3.5' : ''
           }`}
         >
           <Search
-            className={`w-4 h-4 text-[var(--text-muted)] shrink-0 pointer-events-none ${
-              integratedSubmit ? 'mr-2.5' : 'absolute left-4 top-1/2 -translate-y-1/2'
+            className={`w-5 h-5 text-[var(--text-secondary)] shrink-0 pointer-events-none ${
+              integratedSubmit ? 'mr-2.5' : 'absolute left-3.5 top-1/2 -translate-y-1/2'
             }`}
+            strokeWidth={2.25}
             aria-hidden="true"
           />
           <input
@@ -181,10 +200,10 @@ export function SearchBar({
             }}
             placeholder={placeholder}
             aria-label="Cari lokasi kampus UNJ"
-            className={`w-full bg-transparent text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none ${
+            className={`w-full bg-transparent text-sm font-semibold text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none ${
               integratedSubmit
                 ? 'min-h-[40px] pr-2'
-                : 'min-h-[48px] pl-11 pr-10 py-2.5 rounded-full'
+                : 'min-h-[48px] pl-11 pr-10 py-2.5 rounded-2xl'
             }`}
           />
           {value.length > 0 && (
@@ -192,27 +211,27 @@ export function SearchBar({
               type="button"
               onClick={handleClear}
               aria-label="Hapus pencarian"
-              className={`min-w-[36px] min-h-[36px] flex items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0 ${
+              className={`min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] shrink-0 ${
                 integratedSubmit ? 'mr-1' : 'absolute right-1.5 top-1/2 -translate-y-1/2'
               }`}
             >
-              <X className="w-4 h-4" aria-hidden="true" />
+              <X className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
             </button>
           )}
           {integratedSubmit && (
             <button
               type="submit"
               aria-label="Cari lokasi"
-              className="unj-btn min-w-[40px] min-h-[40px] w-10 h-10 rounded-full bg-[#2E5A44] text-white flex items-center justify-center shrink-0 hover:bg-[#224634]"
+              className="unj-btn-primary min-w-[40px] min-h-[40px] w-10 h-10 rounded-xl bg-[var(--teal)] text-[var(--text-on-teal)] flex items-center justify-center shrink-0"
             >
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              <ArrowRight className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
             </button>
           )}
         </div>
         {!integratedSubmit && submitLabel && (
           <button
             type="submit"
-            className="unj-btn min-h-[48px] px-5 rounded-full bg-[#2E5A44] text-white text-sm font-bold whitespace-nowrap shrink-0 hover:bg-[#224634]"
+            className="unj-btn-primary min-h-[48px] px-5 rounded-2xl bg-[var(--teal)] text-[var(--text-on-teal)] text-sm font-bold whitespace-nowrap shrink-0"
           >
             {submitLabel}
           </button>
@@ -240,6 +259,7 @@ export function SearchBar({
                     accentColor={accentColor}
                     expression="bingung"
                     size={72}
+                    handDrawn
                     alt="Pendamping terlihat bingung"
                   />
                 </div>
@@ -252,7 +272,7 @@ export function SearchBar({
                     setFocused(false);
                     onOpenKomaSanSuggestion();
                   }}
-                  className="unj-btn inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-full bg-[#F7CA52] text-[#26221C] text-xs font-bold"
+                  className="unj-btn-primary inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-2xl bg-[var(--kuning)] text-[var(--text-on-kuning)] text-[13px] font-bold"
                 >
                   Tempat ini belum ada? Kasih tahu Koma-san
                 </button>
@@ -265,7 +285,7 @@ export function SearchBar({
                 }
                 return (
                   <div key={kat} className="space-y-1">
-                    <div className="px-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    <div className="px-2 text-[13px] font-bold text-[var(--text-secondary)]">
                       {KATEGORI_GROUP_LABEL[kat]}
                     </div>
                     {items.map(({ lokasi }) => {
@@ -279,7 +299,7 @@ export function SearchBar({
                             onSelectLokasi(lokasi, value.trim());
                             setFocused(false);
                           }}
-                          className="w-full min-h-[46px] px-3 py-2 rounded-2xl flex items-center gap-2.5 text-left hover:bg-[var(--bg-sage)]/55 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2E5A44]"
+                          className="w-full min-h-[46px] px-3 py-2 rounded-xl flex items-center gap-2.5 text-left hover:bg-[var(--bg-surface-soft)] transition-colors"
                         >
                           <GroupIcon kategori={lokasi.kategori} />
                           <div className="min-w-0 flex-1">
@@ -288,7 +308,7 @@ export function SearchBar({
                                 part.matched ? (
                                   <mark
                                     key={idx}
-                                    className="bg-[#FFF3D6] text-[#2E5A44] font-extrabold rounded px-0.5"
+                                    className="bg-[var(--kuning)] text-[var(--text-on-kuning)] font-bold rounded px-1"
                                   >
                                     {part.text}
                                   </mark>
@@ -297,7 +317,7 @@ export function SearchBar({
                                 ),
                               )}
                             </div>
-                            <div className="text-[11px] text-[var(--text-muted)] truncate">
+                            <div className="text-[13px] text-[var(--text-secondary)] truncate">
                               {ZONA_LABELS[lokasi.zona]}
                               {lokasi.subKategori ? ` · ${lokasi.subKategori}` : ''}
                             </div>
@@ -310,7 +330,7 @@ export function SearchBar({
               })
             )}
             {rankedAll.length > 8 && (
-              <p className="text-center text-[11px] text-[var(--text-muted)] pt-1">
+              <p className="text-center text-[13px] text-[var(--text-secondary)] pt-1">
                 Menampilkan 8 teratas dari {rankedAll.length} hasil
               </p>
             )}
@@ -323,8 +343,8 @@ export function SearchBar({
         <div className="space-y-2 pt-0.5">
           {favorites.length > 0 && (
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#C34A42] dark:text-[#F7CA52] shrink-0 pr-1">
-                <Heart className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1 text-[13px] font-bold text-[var(--text-merah)] shrink-0 pr-1">
+                <Heart className="w-4 h-4 fill-current" strokeWidth={2.25} aria-hidden="true" />
                 <span>Favorit:</span>
               </span>
               {favorites.map((fav) => (
@@ -332,7 +352,7 @@ export function SearchBar({
                   key={fav.id}
                   type="button"
                   onClick={() => onSelectLokasi(fav)}
-                  className="unj-btn min-h-[34px] px-3 rounded-full bg-[#C34A42] text-white text-xs font-bold whitespace-nowrap shrink-0"
+                  className="unj-btn min-h-[36px] px-3 rounded-xl bg-[var(--merah)] text-[var(--text-on-merah)] text-[13px] font-bold whitespace-nowrap shrink-0"
                 >
                   {fav.nama}
                 </button>
@@ -342,8 +362,8 @@ export function SearchBar({
 
           {recentSearches.length > 0 && (
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--text-muted)] shrink-0 pr-1">
-                <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1 text-[13px] font-bold text-[var(--text-secondary)] shrink-0 pr-1">
+                <Clock className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                 <span>Terakhir:</span>
               </span>
               {recentSearches.map((term) => (
@@ -355,7 +375,7 @@ export function SearchBar({
                     setDebouncedQuery(term);
                     setFocused(true);
                   }}
-                  className="unj-btn min-h-[34px] px-3 rounded-full bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-secondary)] whitespace-nowrap shrink-0"
+                  className="unj-btn min-h-[36px] px-3 rounded-xl bg-[var(--bg-surface)] text-[13px] font-semibold text-[var(--text-primary)] whitespace-nowrap shrink-0"
                 >
                   {term}
                 </button>

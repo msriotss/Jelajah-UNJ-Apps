@@ -16,19 +16,24 @@ import type {
   BubbleNote,
   BubbleNoteKategori,
   CalibratedPoint,
+  GpsCampusConfig,
   KomaSanEntry,
   KomaSanStatus,
   WalkGraph,
 } from '../types';
 import {
+  DEFAULT_GPS_CAMPUS_CONFIG,
   normalizeKomaSanEntry,
   readCalibratedLocations,
   readLocalBubbleNotes,
+  readLocalGpsCampusConfig,
   readLocalKomaSan,
   readLocalWalkGraph,
+  sanitizeGpsCampusConfig,
   sanitizeWalkGraph,
   writeCalibratedLocations,
   writeLocalBubbleNotes,
+  writeLocalGpsCampusConfig,
   writeLocalKomaSan,
   writeLocalWalkGraph,
 } from './storage';
@@ -492,3 +497,45 @@ export async function loadWalkGraph(fallback: WalkGraph): Promise<WalkGraph> {
   }
   return local ?? fallback;
 }
+
+export async function loadGpsCampusConfig(): Promise<GpsCampusConfig> {
+  const local = readLocalGpsCampusConfig();
+  const db = getFirestoreInstance();
+  if (!db) {
+    return local ?? { ...DEFAULT_GPS_CAMPUS_CONFIG };
+  }
+  try {
+    const snapshot = await getDocs(collection(db, 'konfigurasi'));
+    const gpsDoc = snapshot.docs.find((d) => d.id === 'gps');
+    if (gpsDoc) {
+      const sanitized = sanitizeGpsCampusConfig(gpsDoc.data());
+      writeLocalGpsCampusConfig(sanitized);
+      return sanitized;
+    }
+  } catch {
+    // Fallback ke localStorage jika Firestore gagal dijangkau
+  }
+  return local;
+}
+
+export async function saveGpsCampusConfig(
+  config: GpsCampusConfig,
+): Promise<{ config: GpsCampusConfig; synced: boolean }> {
+  const clean = sanitizeGpsCampusConfig({
+    ...config,
+    updatedAt: new Date().toISOString(),
+  });
+  writeLocalGpsCampusConfig(clean);
+
+  const db = getFirestoreInstance();
+  if (!db) {
+    return { config: clean, synced: false };
+  }
+  try {
+    await setDoc(doc(db, 'konfigurasi', 'gps'), clean, { merge: true });
+    return { config: clean, synced: true };
+  } catch {
+    return { config: clean, synced: false };
+  }
+}
+

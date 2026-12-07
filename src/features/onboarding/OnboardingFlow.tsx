@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import type { CompanionId, OutfitId, UserProfile } from '../../types';
+import { HandDrawnFilter } from '../../components/HandDrawnFilter';
 import { CompanionAvatar, type AvatarExpression, type AvatarPose } from '../avatar/CompanionAvatar';
 import { COMPANIONS, OUTFITS } from '../avatar/constants';
 
@@ -43,7 +44,10 @@ export function OnboardingFlow({ initialProfile, onComplete }: OnboardingFlowPro
       onboardingDone: true,
       companion,
       outfit,
-      accentColor: initialProfile.accentColor ?? 'green',
+      accentColor: initialProfile.accentColor ?? 'teal',
+      almetPreset: initialProfile.almetPreset ?? 'teal',
+      almetOpenMode: initialProfile.almetOpenMode ?? 'dibuka',
+      hasLanyard: initialProfile.hasLanyard ?? true,
       updatedAt: new Date().toISOString(),
     });
   };
@@ -63,35 +67,50 @@ export function OnboardingFlow({ initialProfile, onComplete }: OnboardingFlowPro
         : 'Jeje: “Siap nemenin keliling Kampus A Rawamangun!”';
 
   return (
-    <div className="min-h-screen text-[var(--text-primary)] flex items-center justify-center p-0 sm:p-6 lg:p-10">
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex items-center justify-center p-0 sm:p-6 lg:p-10">
+      <HandDrawnFilter />
+
       <div
-        className={`w-full min-h-screen sm:min-h-0 flex flex-col justify-between p-5 sm:p-8 bg-[var(--bg-surface)] sm:rounded-[34px] sm:border sm:border-[var(--border-neutral)] sm:shadow-xl transition-all ${
+        className={`w-full min-h-screen sm:min-h-0 flex flex-col justify-between p-5 sm:p-8 bg-[var(--bg-surface)] sm:rounded-[28px] sm:unj-card-lg transition-all ${
           step === 1 ? 'max-w-5xl' : 'max-w-[560px]'
         }`}
       >
         {/* Header Bar */}
-        <header className="flex items-center justify-between gap-4 pb-4 border-b border-[var(--border-neutral)]">
-          <div>
-            <span className="font-display text-lg font-extrabold text-[#2E5A44] dark:text-[#F7CA52] block leading-tight">
-              Jelajah UNJ
-            </span>
-            <span className="text-[11px] font-semibold text-[var(--text-muted)] block">
-              Panduan Kampus A · Rawamangun
-            </span>
+        <header className="flex items-center justify-between gap-4 pb-4 border-b-2 border-[var(--border-card)]">
+          <div className="flex items-center gap-3">
+            <img
+              src="/assets/aistudio/LOGO_UNJ_2026_fd74be3e.png"
+              alt="Lambang Universitas Negeri Jakarta"
+              width={40}
+              height={40}
+              className="w-10 h-10 object-contain shrink-0"
+            />
+            <div>
+              <span className="font-display text-lg font-bold text-[var(--text-primary)] block leading-tight">
+                Jelajah UNJ
+              </span>
+              <span className="text-[13px] font-semibold text-[var(--text-secondary)] block">
+                Panduan Kampus A · Rawamangun
+              </span>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2" role="group" aria-label={`Langkah ${step} dari 3`}>
+          <div
+            className="flex items-center gap-2"
+            role="group"
+            aria-label={`Langkah ${step} dari 3`}
+          >
             {[1, 2, 3].map((dot) => (
               <motion.span
                 key={dot}
                 layout
                 aria-label={`Langkah ${dot}${step === dot ? ' (aktif)' : ''}`}
-                className={`h-2.5 rounded-full transition-colors ${
+                className={`h-3 rounded-full border-2 border-[var(--border-card)] transition-colors ${
                   step === dot
-                    ? 'w-7 bg-[#F7CA52]'
+                    ? 'w-8 bg-[var(--kuning)]'
                     : dot < step
-                      ? 'w-2.5 bg-[#2E5A44]'
-                      : 'w-2.5 bg-[var(--bg-sage)]'
+                      ? 'w-3 bg-[var(--teal)]'
+                      : 'w-3 bg-[var(--bg-surface-soft)]'
                 }`}
               />
             ))}
@@ -103,66 +122,85 @@ export function OnboardingFlow({ initialProfile, onComplete }: OnboardingFlowPro
           <AnimatePresence mode="wait">
             <motion.div
               key={step}
-              initial={{ opacity: 0, y: 14, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.98 }}
-              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             >
               {step === 1 && (
                 <div className="space-y-8">
-                  {/* Hero Split Landing Page Responsif (Mobile stack, Desktop 12-kolom) */}
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
-                    {/* Kolom Kiri: Copy Editorial & Aksi Utama */}
-                    <div className="lg:col-span-6 flex flex-col justify-center space-y-5 text-left">
-                      <p className="text-xs font-bold text-[#2E5A44] dark:text-[#F7CA52]">
+                    {/* Kolom Kiri: Copy & CTA */}
+                    <div className="lg:col-span-6 flex flex-col justify-center space-y-4 text-left">
+                      <p className="text-[13px] font-bold text-[var(--teal)]">
                         Universitas Negeri Jakarta · Kampus A
                       </p>
 
-                      <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[var(--text-primary)] leading-[1.08] [text-wrap:balance]">
+                      <h1 className="hand-drawn-wobble font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-[var(--text-primary)] leading-[1.1]">
                         Kenali Kampus, Temukan Arah.
                       </h1>
 
                       <p className="text-sm sm:text-base leading-relaxed text-[var(--text-secondary)] max-w-xl">
-                        Cari gedung, fakultas, kantin, dan info fasilitas di dalam gedung jadi lebih
-                        seru bareng pendamping chibi Uno &amp; Jeje.
+                        Cari gedung, fakultas, kantin, dan info fasilitas di dalam gedung jadi
+                        lebih mudah bareng pendamping Uno dan Jeje.
                       </p>
 
-                      {/* Gelembung Sapaan Interaktif */}
-                      <div className="rounded-2xl border border-[var(--border-neutral)] bg-[var(--bg-canvas)] p-3.5 text-xs sm:text-sm font-semibold text-[var(--text-primary)]">
-                        {activeBuddyQuote}
+                      {/* Gelembung Sapaan Kertas Tulis Tangan */}
+                      <div className="rounded-2xl unj-card bg-[var(--bg-canvas)] px-4 py-3">
+                        <p className="font-hand text-lg text-[var(--text-primary)] -rotate-[0.6deg]">
+                          {activeBuddyQuote}
+                        </p>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-3 pt-1">
                         <button
                           type="button"
                           onClick={() => setStep(2)}
-                          className="unj-btn min-h-[50px] px-6 rounded-full bg-[#2E5A44] text-white font-extrabold text-sm inline-flex items-center justify-center gap-2 hover:bg-[#224634]"
+                          className="unj-btn-primary min-h-[48px] px-6 rounded-2xl bg-[var(--teal)] text-[var(--text-on-teal)] font-bold text-sm inline-flex items-center justify-center gap-2"
                         >
                           <span>Pilih Pendampingmu</span>
-                          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                          <ArrowRight className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
                         </button>
 
                         <button
                           type="button"
                           onClick={handleFinish}
-                          className="min-h-[44px] px-3 text-xs font-bold text-[var(--text-secondary)] hover:text-[#2E5A44] dark:hover:text-[#F7CA52] underline underline-offset-4 transition-colors"
+                          className="min-h-[44px] px-3 text-sm font-bold text-[var(--teal)] underline underline-offset-4"
                         >
                           Langsung ke Beranda
                         </button>
                       </div>
                     </div>
 
-                    {/* Kolom Kanan: Panggung Interaktif Uno & Jeje tanpa gambar gedung */}
-                    <div className="lg:col-span-6 relative rounded-[34px] overflow-hidden border border-[var(--border-neutral)] bg-gradient-to-b from-[#FDF8E7] via-[#F2EEDB] to-[#DCEBD5] dark:from-[#172B1F] dark:via-[#16281E] dark:to-[#1F3A2A] min-h-[260px] sm:min-h-[320px] flex flex-col justify-end shadow-sm">
+                    {/* Kolom Kanan: Panggung Peta Kertas dengan Bingkai Jahitan */}
+                    <div className="lg:col-span-6 hero-stitched unj-card relative rounded-[24px] overflow-hidden bg-[var(--bg-surface-soft)] min-h-[260px] sm:min-h-[320px] flex flex-col justify-end">
                       <svg
                         aria-hidden="true"
                         viewBox="0 0 600 260"
                         preserveAspectRatio="none"
-                        className="pointer-events-none absolute inset-0 w-full h-full opacity-90 dark:opacity-45"
+                        className="pointer-events-none absolute inset-0 w-full h-full hand-drawn-wobble"
                       >
-                        <circle cx="515" cy="54" r="28" fill="#F7CA52" opacity="0.45" />
-                        <path d="M0 160 Q140 108 310 152 T600 132 V260 H0 Z" fill="#CFE3C8" />
-                        <path d="M0 198 Q185 156 390 194 T600 176 V260 H0 Z" fill="#B5D4AD" />
+                        <rect width="600" height="260" fill="var(--bg-canvas)" />
+                        <circle
+                          cx="505"
+                          cy="58"
+                          r="28"
+                          fill="var(--kuning)"
+                          stroke="var(--border-card)"
+                          strokeWidth="3"
+                        />
+                        <path
+                          d="M0 175 Q150 130 310 165 T600 148 V260 H0 Z"
+                          fill="var(--taman)"
+                          stroke="var(--border-card)"
+                          strokeWidth="3"
+                        />
+                        <path
+                          d="M0 212 Q195 178 395 206 T600 192 V260 H0 Z"
+                          fill="var(--krem-tua)"
+                          stroke="var(--border-card)"
+                          strokeWidth="3"
+                        />
                       </svg>
 
                       <div className="relative z-10 p-5 sm:p-6 flex items-end justify-between gap-2">
@@ -170,50 +208,58 @@ export function OnboardingFlow({ initialProfile, onComplete }: OnboardingFlowPro
                           <CompanionAvatar
                             companion="uno"
                             outfit="almamater"
+                            almetPreset={initialProfile.almetPreset}
+                            almetOpenMode={initialProfile.almetOpenMode}
+                            hasLanyard={initialProfile.hasLanyard}
                             expression={unoExp}
                             pose={unoPose}
                             showBackdrop={false}
                             interactive
+                            handDrawn
                             onInteract={() => {
                               setLandingBuddy('uno');
                               setUnoTap((n) => n + 1);
                             }}
                             size={118}
                             alt="Ketuk Uno untuk menyapa"
-                            className="sm:w-[132px] sm:h-[132px] drop-shadow-sm"
+                            className="sm:w-[132px] sm:h-[132px]"
                           />
                           <CompanionAvatar
                             companion="jeje"
                             outfit="kaus"
+                            almetPreset={initialProfile.almetPreset}
+                            almetOpenMode={initialProfile.almetOpenMode}
+                            hasLanyard={initialProfile.hasLanyard}
                             expression={jejeExp}
                             pose={jejePose}
                             showBackdrop={false}
                             interactive
+                            handDrawn
                             onInteract={() => {
                               setLandingBuddy('jeje');
                               setJejeTap((n) => n + 1);
                             }}
                             size={114}
                             alt="Ketuk Jeje untuk menyapa"
-                            className="sm:w-[128px] sm:h-[128px] drop-shadow-sm"
+                            className="sm:w-[128px] sm:h-[128px]"
                           />
                         </div>
 
-                        <span className="hidden sm:inline text-xs font-bold text-[#2E5A44] dark:text-[#F7CA52] pb-2 text-right">
-                          Ketuk karakter untuk menyapa
+                        <span className="hidden sm:inline rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] px-2.5 py-1 text-[13px] font-bold text-[var(--text-primary)]">
+                          Ketuk karakter
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Strip Fitur Editorial (3 Kolom Bersih) */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-6 border-t border-[var(--border-neutral)]">
+                  {/* Strip Fitur 3 Kolom */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5 border-t-2 border-[var(--border-card)]">
                     {LANDING_FEATURES.map((feat) => (
                       <div key={feat.num} className="space-y-1">
-                        <div className="font-display text-sm font-extrabold text-[#2E5A44] dark:text-[#F7CA52]">
+                        <div className="font-display text-sm font-bold text-[var(--teal)]">
                           {feat.num} {feat.title}
                         </div>
-                        <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                        <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
                           {feat.desc}
                         </p>
                       </div>
@@ -225,7 +271,7 @@ export function OnboardingFlow({ initialProfile, onComplete }: OnboardingFlowPro
               {step === 2 && (
                 <div className="space-y-4">
                   <div className="text-center">
-                    <h1 className="font-display text-2xl font-extrabold mb-1">
+                    <h1 className="hand-drawn-wobble font-display text-2xl font-bold mb-1">
                       Pilih Pendampingmu
                     </h1>
                     <p className="text-sm text-[var(--text-secondary)]">
@@ -241,37 +287,41 @@ export function OnboardingFlow({ initialProfile, onComplete }: OnboardingFlowPro
                         <motion.button
                           key={id}
                           type="button"
-                          whileTap={{ scale: 0.96 }}
+                          whileTap={{ scale: 0.97 }}
                           onClick={() => setCompanion(id)}
                           aria-pressed={active}
-                          className={`relative rounded-3xl p-4 text-center flex flex-col items-center transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2E5A44] ${
+                          className={`relative rounded-3xl p-4 text-center flex flex-col items-center border-2 border-[var(--border-card)] transition-colors ${
                             active
-                              ? 'unj-card bg-[#FFF5D9] dark:bg-[#234735] ring-2 ring-[#2E5A44] dark:ring-[#F7CA52]'
-                              : 'border border-[var(--border-neutral)] bg-[var(--bg-canvas)] hover:border-[var(--border-soft)]'
+                              ? 'bg-[var(--kuning)] text-[var(--text-on-kuning)] shadow-[var(--shadow-sticker-lg)]'
+                              : 'bg-[var(--bg-canvas)] text-[var(--text-primary)] shadow-[var(--shadow-sticker)]'
                           }`}
                         >
                           {active && (
-                            <motion.span
-                              initial={{ scale: 0 }}
-                              animate={{ scale: 1 }}
+                            <span
                               aria-hidden="true"
-                              className="absolute top-3 right-3 w-6 h-6 rounded-full bg-[#2E5A44] dark:bg-[#F7CA52] text-white dark:text-[#26221C] flex items-center justify-center"
+                              className="absolute top-3 right-3 w-7 h-7 rounded-full border-2 border-[var(--border-card)] bg-[var(--teal)] text-[var(--text-on-teal)] flex items-center justify-center"
                             >
-                              <Check className="w-3.5 h-3.5 stroke-[2.8]" />
-                            </motion.span>
+                              <Check className="w-4 h-4" strokeWidth={2.5} />
+                            </span>
                           )}
                           <CompanionAvatar
                             companion={id}
                             outfit={outfit}
+                            almetPreset={initialProfile.almetPreset}
+                            almetOpenMode={initialProfile.almetOpenMode}
+                            hasLanyard={initialProfile.hasLanyard}
                             expression={active ? 'kedip' : 'senang'}
                             pose={active ? 'sapa' : 'santai'}
                             size={96}
+                            handDrawn
                             className="mb-3"
                           />
-                          <span className="font-display text-lg font-extrabold text-[var(--text-primary)]">
-                            {meta.nama}
-                          </span>
-                          <span className="text-xs text-[var(--text-secondary)] mt-1 leading-snug">
+                          <span className="font-display text-lg font-bold">{meta.nama}</span>
+                          <span
+                            className={`text-[13px] mt-1 leading-snug ${
+                              active ? 'text-[var(--text-on-kuning)]' : 'text-[var(--text-secondary)]'
+                            }`}
+                          >
                             {meta.karakter}
                           </span>
                         </motion.button>
@@ -284,7 +334,7 @@ export function OnboardingFlow({ initialProfile, onComplete }: OnboardingFlowPro
               {step === 3 && (
                 <div className="space-y-4">
                   <div className="text-center">
-                    <h1 className="font-display text-2xl font-extrabold mb-1">
+                    <h1 className="hand-drawn-wobble font-display text-2xl font-bold mb-1">
                       Pilihan Baju {selectedCompanion.nama}
                     </h1>
                     <p className="text-sm text-[var(--text-secondary)]">
@@ -292,22 +342,20 @@ export function OnboardingFlow({ initialProfile, onComplete }: OnboardingFlowPro
                     </p>
                   </div>
 
-                  <motion.div
-                    key={outfit}
-                    initial={{ scale: 0.92 }}
-                    animate={{ scale: 1 }}
-                    transition={{ type: 'spring', stiffness: 360, damping: 20 }}
-                    className="flex justify-center py-2"
-                  >
+                  <div className="flex justify-center py-2">
                     <CompanionAvatar
                       companion={companion}
                       outfit={outfit}
+                      almetPreset={initialProfile.almetPreset}
+                      almetOpenMode={initialProfile.almetOpenMode}
+                      hasLanyard={initialProfile.hasLanyard}
                       expression="semangat"
                       pose="sapa"
                       interactive
+                      handDrawn
                       size={132}
                     />
-                  </motion.div>
+                  </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
                     {OUTFITS.map((item) => {
@@ -318,22 +366,22 @@ export function OnboardingFlow({ initialProfile, onComplete }: OnboardingFlowPro
                           type="button"
                           onClick={() => setOutfit(item.id)}
                           aria-pressed={active}
-                          className={`unj-btn min-h-[60px] rounded-2xl p-3 text-left flex items-center gap-2.5 ${
+                          className={`unj-btn min-h-[62px] rounded-2xl p-3 text-left flex items-center gap-2.5 ${
                             active
-                              ? 'bg-[#F7CA52] text-[#26221C]'
+                              ? 'bg-[var(--kuning)] text-[var(--text-on-kuning)]'
                               : 'bg-[var(--bg-canvas)] text-[var(--text-primary)]'
                           }`}
                         >
                           <span
                             aria-hidden="true"
-                            className="w-5 h-5 rounded-full border-2 border-[#3D2B22] shrink-0"
+                            className="w-5 h-5 rounded-full border-2 border-[var(--border-card)] shrink-0"
                             style={{ backgroundColor: item.warnaUtama }}
                           />
                           <div className="min-w-0">
                             <div className="text-sm font-bold truncate">{item.nama}</div>
                             <div
-                              className={`text-[11px] truncate ${
-                                active ? 'text-[#26221C]/85' : 'text-[var(--text-secondary)]'
+                              className={`text-[13px] truncate ${
+                                active ? 'text-[var(--text-on-kuning)]' : 'text-[var(--text-secondary)]'
                               }`}
                             >
                               {item.deskripsi}
@@ -344,8 +392,8 @@ export function OnboardingFlow({ initialProfile, onComplete }: OnboardingFlowPro
                     })}
                   </div>
 
-                  <p className="text-center text-xs font-semibold text-[var(--text-muted)]">
-                    Kustomisasi warna &amp; pose lengkap ada di tab Karakter
+                  <p className="text-center text-[13px] font-semibold text-[var(--text-secondary)]">
+                    Kustomisasi almet, warna &amp; pose lengkap ada di tab Karakter
                   </p>
                 </div>
               )}
@@ -353,15 +401,15 @@ export function OnboardingFlow({ initialProfile, onComplete }: OnboardingFlowPro
           </AnimatePresence>
         </div>
 
-        {/* Tombol navigasi bawah (hanya ditampilkan pada langkah 2 dan 3 agar Step 1 tidak punya CTA ganda) */}
+        {/* Tombol navigasi bawah (Langkah 2 dan 3) */}
         {step > 1 && (
-          <div className="pt-4 border-t border-[var(--border-neutral)] flex items-center gap-3">
+          <div className="pt-4 border-t-2 border-[var(--border-card)] flex items-center gap-3">
             <button
               type="button"
               onClick={() => setStep((prev) => (prev === 3 ? 2 : 1))}
-              className="unj-btn min-h-[48px] px-4 rounded-full bg-[var(--bg-canvas)] text-[var(--text-primary)] font-bold text-sm flex items-center justify-center gap-1.5"
+              className="unj-btn min-h-[48px] px-4 rounded-2xl bg-[var(--bg-canvas)] text-[var(--text-primary)] font-bold text-sm flex items-center justify-center gap-1.5"
             >
-              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              <ArrowLeft className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
               <span>Kembali</span>
             </button>
 
@@ -369,19 +417,19 @@ export function OnboardingFlow({ initialProfile, onComplete }: OnboardingFlowPro
               <button
                 type="button"
                 onClick={() => setStep(3)}
-                className="unj-btn flex-1 min-h-[48px] px-5 rounded-full bg-[#2E5A44] text-white font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#224634]"
+                className="unj-btn-primary flex-1 min-h-[48px] px-5 rounded-2xl bg-[var(--teal)] text-[var(--text-on-teal)] font-bold text-sm flex items-center justify-center gap-2"
               >
                 <span>Lanjut</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                <ArrowRight className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={handleFinish}
-                className="unj-btn flex-1 min-h-[48px] px-5 rounded-full bg-[#2E5A44] text-white font-extrabold text-sm flex items-center justify-center gap-2 hover:bg-[#224634]"
+                className="unj-btn-primary flex-1 min-h-[48px] px-5 rounded-2xl bg-[var(--teal)] text-[var(--text-on-teal)] font-bold text-sm flex items-center justify-center gap-2"
               >
                 <span>Mulai Jelajah!</span>
-                <Check className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
+                <Check className="w-5 h-5" strokeWidth={2.5} aria-hidden="true" />
               </button>
             )}
           </div>

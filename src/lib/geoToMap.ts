@@ -270,3 +270,22 @@ export function latLngToMapXY(
     edgeAngleDeg,
   };
 }
+
+export function mapXYToLatLng(
+  mapX: number,
+  mapY: number,
+  matrix: AffineMatrix,
+): { lat: number; lng: number } | null {
+  const det = matrix.ax * matrix.by - matrix.bx * matrix.ay;
+  if (Math.abs(det) <= 1e-12) {
+    return null;
+  }
+  const dx = mapX - matrix.tx;
+  const dy = mapY - matrix.ty;
+  const lng = (matrix.by * dx - matrix.bx * dy) / det;
+  const lat = (-matrix.ay * dx + matrix.ax * dy) / det;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    return null;
+  }
+  return { lat, lng };
+}

@@ -112,14 +112,18 @@ export default function App() {
   const [unreadKomaSanCount, setUnreadKomaSanCount] = useState<number>(0);
   const [adminNoteFocusRequest, setAdminNoteFocusRequest] =
     useState<AdminNoteFocusRequest | null>(null);
+  const [mapSimPickMode, setMapSimPickMode] = useState<boolean>(false);
 
   const gps = useCampusGps();
   const prevTabRef = useRef<RouteTab>(activeTab);
 
-  // Hentikan watchPosition saat pengguna keluar dari tab Peta
+  // Hentikan watchPosition saat pengguna keluar dari tab Peta (kecuali mode simulasi Uji GPS)
   useEffect(() => {
     if (prevTabRef.current === 'peta' && activeTab !== 'peta') {
-      gps.stopGps();
+      setMapSimPickMode(false);
+      if (!gps.isSimulating) {
+        gps.stopGps();
+      }
     }
     prevTabRef.current = activeTab;
   }, [activeTab, gps]);
@@ -447,6 +451,7 @@ export default function App() {
             onToggleTheme={handleToggleTheme}
             adminUnlocked={adminUnlocked}
             unreadKomaSanCount={unreadKomaSanCount}
+            isSimulating={gps.isSimulating}
           >
             {activeTab === 'beranda' && (
               <HomeView
@@ -502,6 +507,8 @@ export default function App() {
                 sortNearestFnb={sortNearestFnb}
                 isActiveTab={activeTab === 'peta'}
                 onBackHome={() => handleNavigate('beranda')}
+                simulatePickMode={mapSimPickMode}
+                onFinishSimulatePick={() => setMapSimPickMode(false)}
               />
             )}
 
@@ -515,12 +522,18 @@ export default function App() {
                 onToggleTheme={handleToggleTheme}
                 onResetOnboarding={handleResetOnboarding}
                 locations={locations}
+                walkGraph={walkGraph}
+                gps={gps}
                 adminUnlocked={adminUnlocked}
                 onAdminUnlockChange={handleAdminUnlockChange}
                 onLocationCalibrated={handleCalibrateLocation}
                 onNotesUpdated={handleNotesUpdated}
                 onBulkNotesImported={handleBulkNotesImported}
                 noteFocusRequest={adminNoteFocusRequest}
+                onStartMapSimulationPick={() => {
+                  setMapSimPickMode(true);
+                  handleNavigate('peta');
+                }}
               />
             )}
 
@@ -539,6 +552,9 @@ export default function App() {
               open={gps.status === 'prompting'}
               companion={profile.companion}
               outfit={profile.outfit}
+              almetPreset={profile.almetPreset}
+              almetOpenMode={profile.almetOpenMode}
+              hasLanyard={profile.hasLanyard}
               onAllow={gps.confirmPermission}
               onLater={gps.declinePermission}
             />

@@ -1,6 +1,8 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LocateFixed, Minus, Navigation, Plus } from 'lucide-react';
 import type {
+  AlmetOpenMode,
+  AlmetPresetId,
   AvatarAccentId,
   CompanionId,
   Kategori,
@@ -34,6 +36,9 @@ interface IllustratedMapProps {
   companion: CompanionId;
   outfit: OutfitId;
   accentColor?: AvatarAccentId;
+  almetPreset?: AlmetPresetId;
+  almetOpenMode?: AlmetOpenMode;
+  hasLanyard?: boolean;
   calibrationMode?: boolean;
   snapToGrid?: boolean;
   onCalibrateIllustration?: (lokasiId: string, mapX: number, mapY: number) => void;
@@ -47,7 +52,12 @@ interface IllustratedMapProps {
   gpsAccuracyMeters?: number | null;
   metersPerMapUnit?: number | null;
   isWeakSignal?: boolean;
+  isLostSignal?: boolean;
+  gpsMoving?: boolean;
+  gpsFacing?: 'left' | 'right';
+  showAccuracyCircle?: boolean;
   tapPickMode?: boolean;
+  simulatePickMode?: boolean;
   onTapPickMapPoint?: (x: number, y: number) => void;
   cameraFollowEnabled?: boolean;
   onCameraFollowBreak?: () => void;
@@ -80,14 +90,14 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 function getMarkerColor(kategori: Kategori, isSelected: boolean): string {
-  if (isSelected) return '#C34A42';
+  if (isSelected) return '#D9202F';
   switch (kategori) {
     case 'gedung':
-      return '#2E5A44';
+      return '#00646A';
     case 'fnb':
-      return '#E09F3E';
+      return '#FFDB00';
     case 'fasilitas':
-      return '#3C8C74';
+      return '#2F7D4F';
   }
 }
 
@@ -108,56 +118,89 @@ function getBlockDimensions(lokasi: Lokasi): { w: number; h: number; isLarge: bo
 
 const StaticCampusEnvironment = memo(function StaticCampusEnvironment() {
   return (
-    <g>
-      {/* Latar langit cream-sage lembut + kanvas taman kampus */}
-      <rect x="0" y="0" width={MAP_IMAGE_WIDTH} height={MAP_IMAGE_HEIGHT} fill="#E6EFE0" />
+    <g className="hand-drawn-wobble">
+      {/* Latar langit peta kertas datar + bingkai luar krem berbingkai garis spidol */}
+      <rect x="0" y="0" width={MAP_IMAGE_WIDTH} height={MAP_IMAGE_HEIGHT} fill="var(--air)" />
       <rect
         x="16"
         y="16"
         width={MAP_IMAGE_WIDTH - 32}
         height={MAP_IMAGE_HEIGHT - 32}
-        rx="36"
-        fill="#DCEBD3"
-        stroke="#FFF7DE"
-        strokeWidth="12"
+        rx="32"
+        fill="var(--krem)"
+        stroke="var(--border-card)"
+        strokeWidth="6"
+      />
+      <rect
+        x="28"
+        y="28"
+        width={MAP_IMAGE_WIDTH - 56}
+        height={MAP_IMAGE_HEIGHT - 56}
+        rx="24"
+        fill="var(--air)"
+        stroke="var(--border-card)"
+        strokeWidth="3"
       />
 
-      {/* Awan & bukit lembut di bagian atas */}
-      <g fill="#FFFDF7" opacity="0.72">
+      {/* Awan datar gaya spidol di langit atas */}
+      <g fill="var(--bg-surface-alt)" stroke="var(--border-card)" strokeWidth="2.5">
         <g transform="translate(190, 125)">
-          <circle cx="0" cy="0" r="32" />
-          <circle cx="34" cy="-8" r="38" />
-          <circle cx="72" cy="2" r="28" />
-          <rect x="-20" y="2" width="110" height="28" rx="14" />
+          <circle cx="0" cy="0" r="30" stroke="none" />
+          <circle cx="34" cy="-8" r="36" stroke="none" />
+          <circle cx="70" cy="2" r="26" stroke="none" />
+          <rect x="-26" y="0" width="120" height="30" rx="15" />
         </g>
         <g transform="translate(560, 105)">
-          <circle cx="0" cy="0" r="26" />
-          <circle cx="30" cy="-6" r="32" />
-          <circle cx="60" cy="4" r="24" />
-          <rect x="-16" y="4" width="90" height="24" rx="12" />
+          <circle cx="0" cy="0" r="25" stroke="none" />
+          <circle cx="30" cy="-6" r="31" stroke="none" />
+          <circle cx="58" cy="4" r="23" stroke="none" />
+          <rect x="-22" y="2" width="102" height="26" rx="13" />
         </g>
         <g transform="translate(880, 130)">
-          <circle cx="0" cy="0" r="30" />
-          <circle cx="34" cy="-10" r="36" />
-          <circle cx="68" cy="2" r="26" />
-          <rect x="-18" y="2" width="102" height="26" rx="13" />
+          <circle cx="0" cy="0" r="28" stroke="none" />
+          <circle cx="34" cy="-10" r="34" stroke="none" />
+          <circle cx="66" cy="2" r="24" stroke="none" />
+          <rect x="-24" y="0" width="112" height="28" rx="14" />
         </g>
       </g>
 
-      {/* Area taman hijau Kampus A ala buku cerita */}
-      <rect x="64" y="330" width="1008" height="815" rx="40" fill="#C9E0BE" />
-      <ellipse cx="315" cy="580" rx="115" ry="70" fill="#B9D7AD" opacity="0.75" />
-      <ellipse cx="860" cy="640" rx="135" ry="85" fill="#B9D7AD" opacity="0.7" />
-      <ellipse cx="645" cy="840" rx="110" ry="64" fill="#B9D7AD" opacity="0.75" />
+      {/* Area taman hijau Kampus A datar */}
+      <rect
+        x="58"
+        y="328"
+        width="1014"
+        height="822"
+        rx="32"
+        fill="var(--taman)"
+        stroke="var(--border-card)"
+        strokeWidth="4"
+      />
+      <ellipse cx="315" cy="580" rx="115" ry="70" fill="#2F7D4F" opacity="0.22" />
+      <ellipse cx="860" cy="640" rx="135" ry="85" fill="#2F7D4F" opacity="0.2" />
+      <ellipse cx="645" cy="840" rx="110" ry="64" fill="#2F7D4F" opacity="0.22" />
 
-      {/* Kolam taman kampus dekoratif (di area terbuka) */}
-      <g transform="translate(658, 842)" opacity="0.9">
-        <ellipse cx="0" cy="0" rx="54" ry="32" fill="#A6D4E3" stroke="#FFF8DC" strokeWidth="5" />
-        <ellipse cx="-10" cy="-6" rx="22" ry="9" fill="#CBE7F0" opacity="0.75" />
+      {/* Kolam taman kampus (datar, outline spidol) */}
+      <g transform="translate(658, 842)">
+        <ellipse
+          cx="0"
+          cy="0"
+          rx="54"
+          ry="32"
+          fill="var(--air)"
+          stroke="var(--border-card)"
+          strokeWidth="3.5"
+        />
+        <ellipse cx="-10" cy="-6" rx="22" ry="8" fill="#FFFFFF" opacity="0.45" />
       </g>
 
-      {/* Jalan internal krem vanilla sejajar 100% dengan graf jalan kaki */}
-      <g fill="none" stroke="#FFF7DC" strokeWidth="30" strokeLinecap="round" strokeLinejoin="round">
+      {/* Jalan internal sejajar 100% dengan graf jalan kaki */}
+      <g
+        fill="none"
+        stroke="var(--jalan-peta)"
+        strokeWidth="30"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d="M 155 445 H 556 V 490 H 925 V 555" />
         <path d="M 408 288 V 935" />
         <path d="M 556 288 V 490 H 572 V 738" />
@@ -171,11 +214,10 @@ const StaticCampusEnvironment = memo(function StaticCampusEnvironment() {
       </g>
       <g
         fill="none"
-        stroke="#DFC48C"
-        strokeWidth="2.4"
+        stroke="#FFDB00"
+        strokeWidth="3"
         strokeDasharray="12 10"
         strokeLinecap="round"
-        opacity="0.65"
       >
         <path d="M 155 445 H 556 V 490 H 925" />
         <path d="M 408 288 V 935" />
@@ -187,110 +229,125 @@ const StaticCampusEnvironment = memo(function StaticCampusEnvironment() {
         <path d="M 772 738 V 1165" />
       </g>
 
-      {/* Rumpun pohon bundar lembut di tepi taman */}
+      {/* Rumpun pohon datar bergaris spidol */}
       <g>
         {[
-          { x: 108, y: 392, r: 24, c: '#74AA72' },
-          { x: 132, y: 416, r: 18, c: '#8CC086' },
-          { x: 96, y: 632, r: 26, c: '#6FA46D' },
-          { x: 1005, y: 404, r: 28, c: '#74AA72' },
-          { x: 1022, y: 444, r: 21, c: '#8CC086' },
-          { x: 995, y: 684, r: 26, c: '#6FA46D' },
-          { x: 966, y: 988, r: 25, c: '#74AA72' },
-          { x: 108, y: 970, r: 25, c: '#8CC086' },
-          { x: 315, y: 1055, r: 22, c: '#6FA46D' },
-          { x: 865, y: 1068, r: 23, c: '#74AA72' },
+          { x: 108, y: 392, r: 24, c: '#2F7D4F' },
+          { x: 132, y: 416, r: 18, c: '#7FB487' },
+          { x: 96, y: 632, r: 26, c: '#2F7D4F' },
+          { x: 1005, y: 404, r: 28, c: '#2F7D4F' },
+          { x: 1022, y: 444, r: 21, c: '#7FB487' },
+          { x: 995, y: 684, r: 26, c: '#2F7D4F' },
+          { x: 966, y: 988, r: 25, c: '#2F7D4F' },
+          { x: 108, y: 970, r: 25, c: '#7FB487' },
+          { x: 315, y: 1055, r: 22, c: '#2F7D4F' },
+          { x: 865, y: 1068, r: 23, c: '#2F7D4F' },
         ].map((t, idx) => (
           <g key={idx} transform={`translate(${t.x}, ${t.y})`}>
-            <ellipse cx="0" cy={t.r * 0.65} rx={t.r * 0.72} ry={t.r * 0.32} fill="#2E5A44" opacity="0.16" />
-            <circle cx="0" cy="0" r={t.r} fill={t.c} />
-            <circle cx={-t.r * 0.25} cy={-t.r * 0.25} r={t.r * 0.45} fill="#A3CFA0" opacity="0.45" />
+            <ellipse cx="0" cy={t.r * 0.7} rx={t.r * 0.72} ry={t.r * 0.3} fill="#0B3B3E" opacity="0.18" />
+            <circle cx="0" cy="0" r={t.r} fill={t.c} stroke="#0B3B3E" strokeWidth="2.5" />
           </g>
         ))}
       </g>
 
       {/* Jalan Pemuda (Atas) */}
-      <rect x="0" y="255" width={MAP_IMAGE_WIDTH} height="66" fill="#F8E9B8" />
-      <line
-        x1="0"
-        y1="262"
-        x2={MAP_IMAGE_WIDTH}
-        y2="262"
-        stroke="#DFBA73"
+      <rect
+        x="28"
+        y="255"
+        width={MAP_IMAGE_WIDTH - 56}
+        height="66"
+        fill="var(--krem-tua)"
+        stroke="var(--border-card)"
         strokeWidth="3"
+      />
+      <line
+        x1="36"
+        y1="264"
+        x2={MAP_IMAGE_WIDTH - 36}
+        y2="264"
+        stroke="#FFDB00"
+        strokeWidth="4"
         strokeDasharray="16 12"
       />
       <line
-        x1="0"
-        y1="314"
-        x2={MAP_IMAGE_WIDTH}
-        y2="314"
-        stroke="#DFBA73"
-        strokeWidth="3"
+        x1="36"
+        y1="312"
+        x2={MAP_IMAGE_WIDTH - 36}
+        y2="312"
+        stroke="#FFDB00"
+        strokeWidth="4"
         strokeDasharray="16 12"
       />
       <text
         x="480"
         y="297"
         textAnchor="middle"
-        fill="#26221C"
+        fill="var(--label-biru)"
         fontSize="28"
         fontWeight="700"
-        fontFamily="Bricolage Grotesque, Plus Jakarta Sans, sans-serif"
+        fontFamily="Poppins, Nunito Sans, sans-serif"
       >
         Jalan Pemuda
       </text>
 
       {/* Jalan Rawamangun (Bawah) */}
-      <rect x="0" y="1165" width={MAP_IMAGE_WIDTH} height="66" fill="#F8E9B8" />
-      <line
-        x1="0"
-        y1="1172"
-        x2={MAP_IMAGE_WIDTH}
-        y2="1172"
-        stroke="#DFBA73"
+      <rect
+        x="28"
+        y="1165"
+        width={MAP_IMAGE_WIDTH - 56}
+        height="66"
+        fill="var(--krem-tua)"
+        stroke="var(--border-card)"
         strokeWidth="3"
+      />
+      <line
+        x1="36"
+        y1="1174"
+        x2={MAP_IMAGE_WIDTH - 36}
+        y2="1174"
+        stroke="#FFDB00"
+        strokeWidth="4"
         strokeDasharray="16 12"
       />
       <line
-        x1="0"
-        y1="1224"
-        x2={MAP_IMAGE_WIDTH}
-        y2="1224"
-        stroke="#DFBA73"
-        strokeWidth="3"
+        x1="36"
+        y1="1222"
+        x2={MAP_IMAGE_WIDTH - 36}
+        y2="1222"
+        stroke="#FFDB00"
+        strokeWidth="4"
         strokeDasharray="16 12"
       />
       <text
         x="560"
         y="1207"
         textAnchor="middle"
-        fill="#26221C"
+        fill="var(--label-biru)"
         fontSize="28"
         fontWeight="700"
-        fontFamily="Bricolage Grotesque, Plus Jakarta Sans, sans-serif"
+        fontFamily="Poppins, Nunito Sans, sans-serif"
       >
         Jalan Rawamangun
       </text>
 
-      {/* Kompas U & bintang penunjuk di kanan bawah */}
+      {/* Kompas U */}
       <g transform="translate(1015, 1275)">
-        <circle cx="0" cy="0" r="46" fill="#FFFDF8" stroke="#2E5A44" strokeWidth="3.5" />
+        <circle cx="0" cy="0" r="46" fill="var(--krem)" stroke="var(--border-card)" strokeWidth="3.5" />
         <path
           d="M 0 -34 L 9 -8 L 34 0 L 9 8 L 0 34 L -9 8 L -34 0 L -9 -8 Z"
-          fill="#FFF3D6"
-          stroke="#E09F3E"
+          fill="#FFDB00"
+          stroke="#0B3B3E"
           strokeWidth="2"
         />
-        <path d="M 0 -32 L 10 4 L 0 -4 L -10 4 Z" fill="#C34A42" stroke="#3D2B22" strokeWidth="1.8" />
+        <path d="M 0 -32 L 10 4 L 0 -4 L -10 4 Z" fill="#D9202F" stroke="#0B3B3E" strokeWidth="1.8" />
         <text
           x="0"
           y="33"
           textAnchor="middle"
-          fill="#26221C"
+          fill="var(--label-biru)"
           fontSize="21"
           fontWeight="700"
-          fontFamily="Bricolage Grotesque, Plus Jakarta Sans, sans-serif"
+          fontFamily="Poppins, Nunito Sans, sans-serif"
         >
           U
         </text>
@@ -378,90 +435,90 @@ const InteractiveBuildingLayer = memo(function InteractiveBuildingLayer({
 
             {/* Bentuk bangunan / simbol khusus */}
             {isHalte ? (
-              <g>
+              <g className="hand-drawn-wobble">
                 <rect
                   x="-58"
                   y="-24"
                   width="116"
                   height="42"
-                  rx="12"
-                  fill={isSelected ? '#FFE4E4' : '#FFF3B0'}
-                  stroke={isSelected ? '#9E2A2B' : '#E09F3E'}
-                  strokeWidth={isSelected ? 4.5 : 3.5}
+                  rx="10"
+                  fill={isSelected ? '#FFF4CF' : '#FFDB00'}
+                  stroke={isSelected ? '#D9202F' : '#0B3B3E'}
+                  strokeWidth={isSelected ? 4 : 3}
                 />
                 <rect
-                  x="-44"
+                  x="-46"
                   y="-16"
                   width="44"
-                  height="24"
+                  height="26"
                   rx="6"
-                  fill="#9E2A2B"
-                  stroke="#1B3138"
+                  fill="#D9202F"
+                  stroke="#0B3B3E"
                   strokeWidth="2"
                 />
                 <text
-                  x="-22"
-                  y="0"
+                  x="-24"
+                  y="2"
                   textAnchor="middle"
-                  fill="#FFF8DC"
-                  fontSize="11"
+                  fill="#FFFDF5"
+                  fontSize="13"
                   fontWeight="700"
-                  fontFamily="Bricolage Grotesque, sans-serif"
+                  fontFamily="Poppins, Nunito Sans, sans-serif"
                 >
                   BUS
                 </text>
                 <text
-                  x="24"
-                  y="0"
+                  x="25"
+                  y="2"
                   textAnchor="middle"
-                  fill="#1B3138"
-                  fontSize="11"
+                  fill="#0B3B3E"
+                  fontSize="13"
                   fontWeight="700"
-                  fontFamily="Bricolage Grotesque, sans-serif"
+                  fontFamily="Poppins, Nunito Sans, sans-serif"
                 >
                   HALTE
                 </text>
               </g>
             ) : isMasjid ? (
-              <g>
+              <g className="hand-drawn-wobble">
                 <rect
-                  x="-24"
-                  y="-18"
-                  width="48"
-                  height="36"
+                  x="-26"
+                  y="-19"
+                  width="52"
+                  height="38"
                   rx="10"
-                  fill={isSelected ? '#FFE4E4' : '#D7EFE8'}
-                  stroke={isSelected ? '#9E2A2B' : '#2A9D8F'}
+                  fill={isSelected ? '#FFF4CF' : 'var(--krem)'}
+                  stroke={isSelected ? '#D9202F' : '#0B3B3E'}
                   strokeWidth={isSelected ? 4 : 3}
                 />
                 <path
-                  d="M -12 8 V -2 Q 0 -14 12 -2 V 8 Z"
-                  fill={isSelected ? '#9E2A2B' : '#2A9D8F'}
-                  stroke="#1B3138"
-                  strokeWidth="1.8"
+                  d="M -12 9 V -2 Q 0 -14 12 -2 V 9 Z"
+                  fill={isSelected ? '#D9202F' : '#2F7D4F'}
+                  stroke="#0B3B3E"
+                  strokeWidth="2"
                 />
-                <circle cx="0" cy="-11" r="2.2" fill="#FFF3B0" />
+                <circle cx="0" cy="-12" r="2.5" fill="#FFDB00" />
               </g>
             ) : (
-              <g>
+              <g className="hand-drawn-wobble">
                 <rect
-                  x={-w / 2 + 2}
+                  x={-w / 2}
                   y={-h / 2 + 4}
                   width={w}
                   height={h}
-                  rx="15"
-                  fill="#2E5A44"
-                  opacity="0.14"
+                  rx="12"
+                  fill="#0B3B3E"
+                  opacity="0.16"
                 />
                 <rect
                   x={-w / 2}
                   y={-h / 2}
                   width={w}
                   height={h}
-                  rx="15"
-                  fill={isSelected ? '#FCEAE6' : isLapangan ? '#D5EFE3' : '#FFFDF5'}
-                  stroke={isSelected ? '#C34A42' : isLapangan ? '#3C8C74' : '#D9B66B'}
-                  strokeWidth={isSelected ? 4.5 : 3.2}
+                  rx="12"
+                  fill={isSelected ? '#FFF4CF' : isLapangan ? 'var(--taman)' : 'var(--bg-surface-alt)'}
+                  stroke={isSelected ? '#D9202F' : '#0B3B3E'}
+                  strokeWidth={isSelected ? 4 : 3}
                 />
               </g>
             )}
@@ -470,12 +527,12 @@ const InteractiveBuildingLayer = memo(function InteractiveBuildingLayer({
             {showNameBelowBlock && !isHalte && (
               <text
                 x="0"
-                y={h / 2 + 16}
+                y={h / 2 + 18}
                 textAnchor="middle"
-                fill="#26221C"
+                fill="var(--label-biru)"
                 fontSize={labelFontSize}
                 fontWeight="700"
-                fontFamily="Bricolage Grotesque, sans-serif"
+                fontFamily="Poppins, Nunito Sans, sans-serif"
               >
                 {lokasi.nama}
               </text>
@@ -488,41 +545,32 @@ const InteractiveBuildingLayer = memo(function InteractiveBuildingLayer({
                 cy={isHalte || isMasjid ? -22 : -h / 2 + 4}
                 r={isSelected ? 16 : 12}
                 fill={fill}
-                stroke="#FFFFFF"
-                strokeWidth="4"
-              />
-              <circle
-                cx="0"
-                cy={isHalte || isMasjid ? -22 : -h / 2 + 4}
-                r={isSelected ? 18.5 : 14}
-                fill="none"
-                stroke="#2E5A44"
-                strokeWidth="1.8"
-                opacity="0.35"
+                stroke="#0B3B3E"
+                strokeWidth="3"
               />
             </g>
 
-            {/* Callout pil putih mengambang di atas gedung terpilih (ala mockup) */}
+            {/* Callout stiker mengambang di atas gedung terpilih */}
             {(isSelected || zoomUi >= 1.55) && (
-              <g transform={`translate(0, ${isHalte || isMasjid ? -48 : -h / 2 - 24})`}>
+              <g transform={`translate(0, ${isHalte || isMasjid ? -50 : -h / 2 - 26})`}>
                 <rect
-                  x={-(lokasi.nama.length * 4.4 + 16)}
+                  x={-(lokasi.nama.length * 4.7 + 18)}
                   y="-16"
-                  width={lokasi.nama.length * 8.8 + 32}
-                  height="26"
-                  rx="13"
-                  fill={isSelected ? '#FFFDF8' : '#26221C'}
-                  stroke={isSelected ? '#C34A42' : 'none'}
-                  strokeWidth={isSelected ? 2.5 : 0}
+                  width={lokasi.nama.length * 9.4 + 36}
+                  height="28"
+                  rx="10"
+                  fill={isSelected ? '#FFF4CF' : '#0B3B3E'}
+                  stroke={isSelected ? '#D9202F' : '#FFDB00'}
+                  strokeWidth="2.5"
                 />
                 <text
                   x="0"
-                  y="1"
+                  y="2"
                   textAnchor="middle"
-                  fill={isSelected ? '#26221C' : '#FFFDF8'}
-                  fontSize="12"
-                  fontWeight="800"
-                  fontFamily="Bricolage Grotesque, sans-serif"
+                  fill={isSelected ? '#0B3B3E' : '#FFFDF5'}
+                  fontSize="13"
+                  fontWeight="700"
+                  fontFamily="Poppins, Nunito Sans, sans-serif"
                 >
                   {lokasi.nama}
                 </text>
@@ -546,6 +594,9 @@ export function IllustratedMap({
   companion,
   outfit,
   accentColor,
+  almetPreset,
+  almetOpenMode,
+  hasLanyard,
   calibrationMode = false,
   snapToGrid = true,
   onCalibrateIllustration,
@@ -559,7 +610,12 @@ export function IllustratedMap({
   gpsAccuracyMeters = null,
   metersPerMapUnit = null,
   isWeakSignal = false,
+  isLostSignal = false,
+  gpsMoving = false,
+  gpsFacing = 'right',
+  showAccuracyCircle = true,
   tapPickMode = false,
+  simulatePickMode = false,
   onTapPickMapPoint,
   cameraFollowEnabled = false,
   onCameraFollowBreak,
@@ -1099,25 +1155,33 @@ export function IllustratedMap({
       tabIndex={0}
       onKeyDown={handleKeyDown}
       aria-label="Kanvas peta ilustrasi Kampus A UNJ. Gunakan panah untuk geser dan tombol plus atau minus untuk zoom."
-      className="relative rounded-[28px] unj-card bg-[#E6EFE0] overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2E5A44]"
+      className="relative rounded-[24px] unj-card bg-[var(--air)] overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
     >
       {/* Banner status di atas peta */}
       {tapPickMode && (
-        <div className="absolute top-2.5 left-2.5 right-2.5 z-20 rounded-[14px] border-2 border-[#0284C7] bg-[#E0F2FE]/95 px-3 py-2 text-xs font-bold text-[#0C4A6E] shadow-md text-center">
-          Ketuk titik jalan atau area di peta untuk menentukan posisi awalmu
+        <div className="absolute top-2.5 left-2.5 right-2.5 z-20 rounded-xl border-2 border-[var(--border-card)] bg-[var(--kuning)] px-3 py-2 text-[13px] font-bold text-[#0B3B3E] text-center">
+          {simulatePickMode
+            ? 'Ketuk titik di peta untuk menempatkan posisi simulasi GPS'
+            : 'Ketuk titik jalan atau area di peta untuk menentukan posisi awalmu'}
         </div>
       )}
 
-      {!tapPickMode && gpsActiveOnMap && !gpsAffineValid && (
-        <div className="absolute top-2.5 left-2.5 right-2.5 z-20 rounded-[14px] border-2 border-[#E09F3E] bg-[#FFF3B0]/95 px-3 py-2 text-xs font-bold text-[#1B3138] shadow-md">
+      {!tapPickMode && isLostSignal && (
+        <div className="absolute top-2.5 left-2.5 right-2.5 z-20 rounded-xl border-2 border-[var(--border-card)] bg-[var(--merah)] px-3 py-2 text-[13px] font-bold text-[var(--text-on-merah)] text-center">
+          Sinyalnya hilang, aku tunggu ya
+        </div>
+      )}
+
+      {!tapPickMode && !isLostSignal && gpsActiveOnMap && !gpsAffineValid && (
+        <div className="absolute top-2.5 left-2.5 right-2.5 z-20 rounded-xl border-2 border-[var(--border-card)] bg-[var(--kuning)] px-3 py-2 text-[13px] font-bold text-[#0B3B3E]">
           Kalibrasi peta belum lengkap — titik GPS belum bisa dipetakan di Peta Ilustrasi (perlu
           minimal 3 lokasi terverifikasi di Peta Nyata).
         </div>
       )}
 
-      {!tapPickMode && gpsActiveOnMap && gpsAffineValid && isWeakSignal && (
-        <div className="absolute top-2.5 left-2.5 right-2.5 z-20 rounded-[14px] border-2 border-[#9E2A2B] bg-[#FFE4E4]/95 px-3 py-1.5 text-xs font-bold text-[#9E2A2B] shadow-md text-center">
-          Sinyal GPS lemah (akurasi &gt; 50 m) — animasi jalan otomatis dijeda sementara
+      {!tapPickMode && !isLostSignal && gpsActiveOnMap && gpsAffineValid && isWeakSignal && (
+        <div className="absolute top-2.5 left-2.5 right-2.5 z-20 rounded-xl border-2 border-[var(--border-card)] bg-[var(--kuning)] px-3 py-2 text-[13px] font-bold text-[#0B3B3E] text-center">
+          Sinyal GPS lemah — animasi jalan otomatis dijeda sementara
         </div>
       )}
 
@@ -1167,10 +1231,9 @@ export function IllustratedMap({
                     y1={a.y}
                     x2={b.x}
                     y2={b.y}
-                    stroke={highlight ? '#9E2A2B' : '#0284C7'}
+                    stroke={highlight ? '#D9202F' : '#00646A'}
                     strokeWidth={highlight ? 6 : 4}
                     strokeLinecap="round"
-                    opacity={0.85}
                   />
                 );
               })}
@@ -1203,8 +1266,8 @@ export function IllustratedMap({
                       cx="0"
                       cy="0"
                       r={isSelectedNode ? 13 : 9}
-                      fill={isSelectedNode ? '#9E2A2B' : isIsolated ? '#EF4444' : '#E09F3E'}
-                      stroke="#FFFDF7"
+                      fill={isSelectedNode ? '#D9202F' : isIsolated ? '#D9202F' : '#FFDB00'}
+                      stroke="#0B3B3E"
                       strokeWidth="3"
                     />
                   </g>
@@ -1213,7 +1276,7 @@ export function IllustratedMap({
             </g>
           )}
 
-          {/* Garis rute jalan kaki (#0284C7 dashed rounded 6px) */}
+          {/* Garis rute jalan kaki (#D9202F dashed rounded 6px) */}
           {polylineAttr && (
             <g className="pointer-events-none">
               <polyline
@@ -1223,12 +1286,11 @@ export function IllustratedMap({
                 strokeWidth="11"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                opacity="0.85"
               />
               <polyline
                 points={polylineAttr}
                 fill="none"
-                stroke="#0284C7"
+                stroke="#D9202F"
                 strokeWidth="6"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -1240,15 +1302,15 @@ export function IllustratedMap({
                   cx={routeStartPoint.x}
                   cy={routeStartPoint.y}
                   r="10"
-                  fill="#0284C7"
-                  stroke="#FFFFFF"
-                  strokeWidth="4"
+                  fill="#00646A"
+                  stroke="#0B3B3E"
+                  strokeWidth="3"
                 />
               )}
               {routeEndPoint && (
                 <g transform={`translate(${routeEndPoint.x}, ${routeEndPoint.y})`}>
-                  <circle cx="0" cy="0" r="11" fill="#9E2A2B" stroke="#FFFFFF" strokeWidth="3.5" />
-                  <circle cx="0" cy="0" r="4" fill="#FFF3B0" />
+                  <circle cx="0" cy="0" r="12" fill="#D9202F" stroke="#0B3B3E" strokeWidth="3" />
+                  <circle cx="0" cy="0" r="4.5" fill="#FFDB00" />
                 </g>
               )}
             </g>
@@ -1257,15 +1319,15 @@ export function IllustratedMap({
           {/* Lingkaran akurasi GPS / Panah luar batas */}
           {gpsActiveOnMap && gpsAffineValid && gpsProjection && (
             <g className="pointer-events-none">
-              {!gpsProjection.clamped && (
+              {showAccuracyCircle && !gpsProjection.clamped && (
                 <circle
                   cx={gpsProjection.x}
                   cy={gpsProjection.y}
                   r={gpsAccuracyRadiusPx}
-                  fill="#0284C7"
+                  fill="#00646A"
                   fillOpacity={0.14}
-                  stroke="#0284C7"
-                  strokeWidth="2"
+                  stroke="#00646A"
+                  strokeWidth="2.5"
                   strokeDasharray="6 4"
                 />
               )}
@@ -1273,8 +1335,8 @@ export function IllustratedMap({
                 <g
                   transform={`translate(${gpsProjection.x}, ${gpsProjection.y}) rotate(${gpsProjection.edgeAngleDeg})`}
                 >
-                  <circle cx="0" cy="0" r="18" fill="#0284C7" stroke="#FFFFFF" strokeWidth="3" />
-                  <path d="M -4 -7 L 9 0 L -4 7 Z" fill="#FFF3B0" />
+                  <circle cx="0" cy="0" r="18" fill="#00646A" stroke="#0B3B3E" strokeWidth="3" />
+                  <path d="M -4 -7 L 9 0 L -4 7 Z" fill="#FFDB00" />
                 </g>
               )}
             </g>
@@ -1287,30 +1349,59 @@ export function IllustratedMap({
               companion={companion}
               outfit={outfit}
               accentColor={accentColor}
+              almetPreset={almetPreset}
+              almetOpenMode={almetOpenMode}
+              hasLanyard={hasLanyard}
               pose={walkerState.pose}
               facing={walkerState.facing}
               walkPhase={walkerState.walkPhase}
               reducedMotion={reducedMotion}
-              expression={walkerState.pose === 'sorak' ? 'semangat' : 'senang'}
+              expression={
+                walkerState.pose === 'sorak'
+                  ? 'semangat'
+                  : isLostSignal
+                    ? 'bingung'
+                    : 'senang'
+              }
               x={walkerState.x}
               y={walkerState.y}
               scale={0.82}
-              speechText={walkerState.speechText}
+              speechText={
+                isLostSignal ? 'Sinyalnya hilang, aku tunggu ya' : walkerState.speechText
+              }
             />
-          ) : !calibrationMode && !editGraphMode && gpsActiveOnMap && gpsAffineValid && gpsProjection && !gpsProjection.clamped ? (
-            <ChibiAvatar
-              mode="svg-group"
-              companion={companion}
-              outfit={outfit}
-              accentColor={accentColor}
-              pose="diam"
-              reducedMotion={reducedMotion}
-              expression="semangat"
-              x={gpsProjection.x}
-              y={gpsProjection.y}
-              scale={0.8}
-              speechText="Posisimu di sini"
-            />
+          ) : !calibrationMode &&
+            !editGraphMode &&
+            gpsActiveOnMap &&
+            gpsAffineValid &&
+            gpsProjection &&
+            !gpsProjection.clamped ? (
+            <g
+              style={{
+                transform: `translate(${gpsProjection.x}px, ${gpsProjection.y}px)`,
+                transition: reducedMotion ? undefined : 'transform 400ms ease-out',
+              }}
+            >
+              <ChibiAvatar
+                mode="svg-group"
+                companion={companion}
+                outfit={outfit}
+                accentColor={accentColor}
+                almetPreset={almetPreset}
+                almetOpenMode={almetOpenMode}
+                hasLanyard={hasLanyard}
+                pose={gpsMoving && !reducedMotion && !isWeakSignal && !isLostSignal ? 'jalan' : 'diam'}
+                facing={gpsFacing}
+                reducedMotion={reducedMotion}
+                expression={isLostSignal ? 'bingung' : 'semangat'}
+                x={0}
+                y={0}
+                scale={0.8}
+                speechText={
+                  isLostSignal ? 'Sinyalnya hilang, aku tunggu ya' : 'Posisimu di sini'
+                }
+              />
+            </g>
           ) : (
             !calibrationMode &&
             !editGraphMode &&
@@ -1322,6 +1413,9 @@ export function IllustratedMap({
                 companion={companion}
                 outfit={outfit}
                 accentColor={accentColor}
+                almetPreset={almetPreset}
+                almetOpenMode={almetOpenMode}
+                hasLanyard={hasLanyard}
                 pose="diam"
                 reducedMotion={reducedMotion}
                 expression={selectedLokasi.bubbleNotes.length > 0 ? 'semangat' : 'bingung'}
@@ -1339,6 +1433,9 @@ export function IllustratedMap({
           lokasi={selectedLokasi}
           companion={companion}
           outfit={outfit}
+          almetPreset={almetPreset}
+          almetOpenMode={almetOpenMode}
+          hasLanyard={hasLanyard}
           anchor={anchorPoint}
           onOpenDetail={onOpenDetail}
           onOpenKomaSan={onOpenKomaSan}
@@ -1346,16 +1443,16 @@ export function IllustratedMap({
         />
       )}
 
-      {/* Kontrol Bulat Mengambang (GPS / + / - / Pusatkan ala Mockup) */}
+      {/* Kontrol Bulat Peta */}
       <div className="absolute right-3 bottom-3 flex flex-col gap-2 z-10">
         {activeAvatarOnMap && !cameraFollowEnabled && onEnableCameraFollow && (
           <button
             type="button"
             onClick={onEnableCameraFollow}
             aria-label="Ikuti karakter"
-            className="unj-btn min-h-[44px] px-3.5 rounded-full bg-[#0284C7] text-white text-xs font-bold flex items-center justify-center gap-1.5"
+            className="unj-btn-primary min-h-[44px] px-3.5 rounded-full bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold flex items-center justify-center gap-1.5"
           >
-            <Navigation className="w-4 h-4" aria-hidden="true" />
+            <Navigation className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
             <span>Ikuti Aku</span>
           </button>
         )}
@@ -1363,30 +1460,30 @@ export function IllustratedMap({
           type="button"
           onClick={handleReset}
           aria-label="Pusatkan peta"
-          className="unj-btn min-h-[44px] min-w-[44px] w-11 h-11 rounded-full bg-[#FFFDF8] text-[#2E5A44] flex items-center justify-center self-end shadow-md"
+          className="unj-btn min-h-[44px] min-w-[44px] w-11 h-11 rounded-full bg-[var(--bg-surface)] text-[var(--teal)] flex items-center justify-center self-end"
         >
-          <LocateFixed className="w-5 h-5" aria-hidden="true" />
+          <LocateFixed className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
         </button>
         <button
           type="button"
           onClick={() => zoomByFactor(1.25)}
           aria-label="Perbesar peta"
-          className="unj-btn min-h-[44px] min-w-[44px] w-11 h-11 rounded-full bg-[#FFFDF8] text-[#26221C] flex items-center justify-center self-end shadow-md"
+          className="unj-btn min-h-[44px] min-w-[44px] w-11 h-11 rounded-full bg-[var(--bg-surface)] text-[var(--text-primary)] flex items-center justify-center self-end"
         >
-          <Plus className="w-5 h-5" aria-hidden="true" />
+          <Plus className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
         </button>
         <button
           type="button"
           onClick={() => zoomByFactor(0.8)}
           aria-label="Perkecil peta"
-          className="unj-btn min-h-[44px] min-w-[44px] w-11 h-11 rounded-full bg-[#FFFDF8] text-[#26221C] flex items-center justify-center self-end shadow-md"
+          className="unj-btn min-h-[44px] min-w-[44px] w-11 h-11 rounded-full bg-[var(--bg-surface)] text-[var(--text-primary)] flex items-center justify-center self-end"
         >
-          <Minus className="w-5 h-5" aria-hidden="true" />
+          <Minus className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
         </button>
       </div>
 
       {/* Info skala ringkas */}
-      <div className="font-mono absolute left-3 bottom-3 rounded-full border border-[var(--border-neutral)] bg-[#FFFDF8]/95 px-3 py-1 text-[11px] font-bold text-[#26221C] tabular-nums pointer-events-none shadow-xs">
+      <div className="font-display absolute left-3 bottom-3 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] px-3 py-1 text-[13px] font-bold text-[var(--text-primary)] tabular-nums pointer-events-none">
         {Math.round(zoomUi * 100)}%
       </div>
     </div>

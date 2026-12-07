@@ -1,0 +1,84 @@
+:root {
+  /* Palet inti "Peta Kertas Gambar Tangan" */
+  --teal: #00646a;
+  --teal-tua: #0b3b3e;
+  --kuning: #ffdb00;
+  --merah: #d9202f;
+  --hijau: #2f7d4f;
+  --krem-terang: #fffbeb;
+  --krem: #fff4cf;
+  --krem-tua: #f6e6a8;
+  --teks-samping: #4b6a6c;
+
+  /* Warna khusus Peta Ilustrasi */
+  --air: #8cc7d6;
+  --taman: #7fb487;
+  --jalan-peta: #ffffff;
+  --label-biru: #0b3b3e;
+
+  /* Warna tinta & pipi karakter (flat, tanpa gradasi) */
+  --ink-karakter: #0b3b3e;
+  --pipi-karakter: #f4a7a0;
+  --kaus-dalam: #fff4cf;
+
+  /* Token semantik layar */
+  --bg-canvas: var(--krem-terang);
+  --bg-surface: var(--krem);
+  --bg-surface-alt: #fffdf5;
+  --bg-surface-soft: var(--krem-tua);
+  --border-card: var(--teal-tua);
+  --border-muted: rgba(11, 59, 62, 0.25);
+
+  --text-primary: #0b3b3e;
+  --text-secondary: var(--teks-samping);
+  --text-on-teal: #fffdf5;
+  --text-on-kuning: #0b3b3e;
+  --text-on-merah: #fffdf5;
+  --text-on-hijau: #fffdf5;
+  --text-merah: #d9202f;
+  --text-hijau: #2f7d4f;
+  --focus-ring: #0b3b3e;
+
+  /* Bayangan stiker datar */
+  --shadow-sticker: 0 3px 0 rgba(11, 59, 62, 0.15);
+  --shadow-sticker-lg: 0 4px 0 rgba(11, 59, 62, 0.18);
+  --shadow-sticker-pressed: 0 1px 0 rgba(11, 59, 62, 0.15);
+}
+
+.dark {
+  --teal: #3fb6bc;
+  --teal-tua: #14474b;
+  --kuning: #ffdb00;
+  --merah: #d9202f;
+  --hijau: #2f7d4f;
+  --krem-terang: #051a1c;
+  --krem: #0b2f32;
+  --krem-tua: #103c40;
+  --teks-samping: #a9c4c2;
+
+  --air: #1e4d59;
+  --taman: #2c5b3a;
+  --jalan-peta: #185157;
+  --label-biru: #fff4cf;
+
+  --bg-canvas: #051a1c;
+  --bg-surface: #0b2f32;
+  --bg-surface-alt: #0d363a;
+  --bg-surface-soft: #103c40;
+  --border-card: #14474b;
+  --border-muted: rgba(169, 196, 194, 0.28);
+
+  --text-primary: #fff4cf;
+  --text-secondary: #a9c4c2;
+  --text-on-teal: #051a1c;
+  --text-on-kuning: #0b3b3e;
+  --text-on-merah: #fffdf5;
+  --text-on-hijau: #fffdf5;
+  --text-merah: #ff8a93;
+  --text-hijau: #5bd18c;
+  --focus-ring: #ffdb00;
+
+  --shadow-sticker: 0 3px 0 rgba(0, 0, 0, 0.35);
+  --shadow-sticker-lg: 0 4px 0 rgba(0, 0, 0, 0.42);
+  --shadow-sticker-pressed: 0 1px 0 rgba(0, 0, 0, 0.35);
+}

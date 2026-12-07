@@ -1,24 +1,25 @@
 import type { AvatarAccentId, CompanionId, OutfitId } from '../../types';
+import { ALMET_KERAH, ALMET_UTAMA } from './registry';
 
 export interface CompanionMeta {
   id: CompanionId;
   nama: string;
   karakter: string;
-  warnaAksen: string;
+  warnaAksenVar: string;
 }
 
 export const COMPANIONS: Record<CompanionId, CompanionMeta> = {
   uno: {
     id: 'uno',
     nama: 'Uno',
-    karakter: 'Si teliti yang suka nyatet jalan pintas kampus dan spot adem.',
-    warnaAksen: '#2E5A44',
+    karakter: 'Si teliti yang suka nyatet jalan pintas kampus dan spot teduh.',
+    warnaAksenVar: 'var(--teal)',
   },
   jeje: {
     id: 'jeje',
     nama: 'Jeje',
     karakter: 'Si ceria yang semangat nemenin keliling fakultas dan cari kantin.',
-    warnaAksen: '#C34A42',
+    warnaAksenVar: 'var(--merah)',
   },
 };
 
@@ -29,9 +30,8 @@ export interface OutfitMeta {
   deskripsi: string;
   warnaUtama: string;
   warnaAksen: string;
-  skyTop: string;
-  skyBottom: string;
-  hillColor: string;
+  cardBgHex: string;
+  hillHex: string;
 }
 
 export const OUTFITS: OutfitMeta[] = [
@@ -39,45 +39,41 @@ export const OUTFITS: OutfitMeta[] = [
     id: 'almamater',
     nama: 'Almamater UNJ',
     shortNama: 'Almamater',
-    deskripsi: 'Jas hijau kebanggaan kampus',
-    warnaUtama: '#2E5A44',
-    warnaAksen: '#F7CA52',
-    skyTop: '#DCEFD7',
-    skyBottom: '#EEF6E8',
-    hillColor: '#7EB37A',
+    deskripsi: 'Jas kebanggaan kampus dengan opsi warna & buka tutup',
+    warnaUtama: ALMET_UTAMA,
+    warnaAksen: ALMET_KERAH,
+    cardBgHex: '#FFF4CF',
+    hillHex: '#7FB487',
   },
   {
     id: 'hoodie',
     nama: 'Hoodie Santai',
     shortNama: 'Hoodie',
     deskripsi: 'Nyaman buat jalan seharian',
-    warnaUtama: '#F7CA52',
-    warnaAksen: '#FFF8E6',
-    skyTop: '#DDEBF6',
-    skyBottom: '#F2F7EC',
-    hillColor: '#8FC08A',
+    warnaUtama: '#FFDB00',
+    warnaAksen: '#00646A',
+    cardBgHex: '#FFFBEB',
+    hillHex: '#7FB487',
   },
   {
     id: 'kaus',
     nama: 'Kaus Kampus',
     shortNama: 'Kaus',
     deskripsi: 'Kaus biru langit yang adem',
-    warnaUtama: '#5D9CEC',
-    warnaAksen: '#F7CA52',
-    skyTop: '#E7E4F5',
-    skyBottom: '#FAF4E8',
-    hillColor: '#9AC792',
+    warnaUtama: '#8CC7D6',
+    warnaAksen: '#0B3B3E',
+    cardBgHex: '#FFF4CF',
+    hillHex: '#7FB487',
   },
   {
     id: 'kemeja',
     nama: 'Kemeja Rapi',
     shortNama: 'Kemeja',
     deskripsi: 'Siap presentasi dan kuliah',
-    warnaUtama: '#E6F2FA',
-    warnaAksen: '#2E5A44',
-    skyTop: '#F9E4DC',
-    skyBottom: '#FDF7EA',
-    hillColor: '#A2C598',
+    warnaUtama: '#FFFBEB',
+    warnaAksen: '#00646A',
+    cardBgHex: '#F6E6A8',
+    hillHex: '#7FB487',
   },
 ];
 
@@ -86,50 +82,50 @@ export interface AvatarAccentMeta {
   label: string;
   swatchHex: string;
   backdropHex: string;
-  badgeHex: string;
   ringHex: string;
+  needsDarkCheck: boolean;
 }
 
 export const AVATAR_ACCENTS: AvatarAccentMeta[] = [
   {
-    id: 'green',
-    label: 'Hijau UNJ',
-    swatchHex: '#2E5A44',
-    backdropHex: '#DDECD7',
-    badgeHex: '#2E5A44',
-    ringHex: '#2E5A44',
+    id: 'teal',
+    label: 'Teal UNJ',
+    swatchHex: '#00646A',
+    backdropHex: '#FFF4CF',
+    ringHex: '#0B3B3E',
+    needsDarkCheck: false,
   },
   {
-    id: 'gold',
-    label: 'Emas Hangat',
-    swatchHex: '#F7CA52',
-    backdropHex: '#FDF0C8',
-    badgeHex: '#E09F3E',
-    ringHex: '#D89E28',
+    id: 'kuning',
+    label: 'Kuning Emas',
+    swatchHex: '#FFDB00',
+    backdropHex: '#FFFBEB',
+    ringHex: '#0B3B3E',
+    needsDarkCheck: true,
   },
   {
-    id: 'cream',
-    label: 'Krem Lembut',
-    swatchHex: '#FFF3D6',
-    backdropHex: '#FFF7E4',
-    badgeHex: '#C99A4E',
-    ringHex: '#C99A4E',
+    id: 'krem',
+    label: 'Krem Kertas',
+    swatchHex: '#F6E6A8',
+    backdropHex: '#FFFBEB',
+    ringHex: '#0B3B3E',
+    needsDarkCheck: true,
   },
   {
-    id: 'sage',
-    label: 'Sage Sejuk',
-    swatchHex: '#A8CBB7',
-    backdropHex: '#E3F0E7',
-    badgeHex: '#4E8C6F',
-    ringHex: '#4E8C6F',
+    id: 'hijau',
+    label: 'Hijau Taman',
+    swatchHex: '#2F7D4F',
+    backdropHex: '#FFF4CF',
+    ringHex: '#0B3B3E',
+    needsDarkCheck: false,
   },
   {
-    id: 'crimson',
-    label: 'Merah Terakota',
-    swatchHex: '#C34A42',
-    backdropHex: '#FCE6E2',
-    badgeHex: '#C34A42',
-    ringHex: '#C34A42',
+    id: 'merah',
+    label: 'Merah Bendera',
+    swatchHex: '#D9202F',
+    backdropHex: '#FFF4CF',
+    ringHex: '#0B3B3E',
+    needsDarkCheck: false,
   },
 ];
 
