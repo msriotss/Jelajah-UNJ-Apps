@@ -1,0 +1,259 @@
+{
+  "entities": {
+    "KomaSanFeedback": {
+      "title": "KomaSanFeedback",
+      "description": "Masukan, saran, kritik, dan laporan info keliru dari pengguna ke kotak pos Koma-san.",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID Firebase Auth pengirim masukan."
+        },
+        "nama": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Nama panggilan opsional (null jika anonim)."
+        },
+        "kontak": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Kontak opsional berupa email atau nomor WhatsApp (null jika anonim)."
+        },
+        "anonim": {
+          "type": "boolean",
+          "description": "Penanda apakah masukan dikirim secara anonim."
+        },
+        "peran": {
+          "type": "string",
+          "enum": ["mahasiswa", "pengunjung", "eksternal"],
+          "description": "Peran pengirim masukan."
+        },
+        "kategori": {
+          "type": "string",
+          "enum": ["saran", "kritik", "koreksi", "ide-fitur", "fasilitas", "lainnya"],
+          "description": "Kategori laporan atau saran."
+        },
+        "lokasiId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID lokasi terkait (opsional)."
+        },
+        "lokasiTerkait": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nama lokasi terkait (opsional)."
+        },
+        "catatanId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID bubble note yang dikoreksi (opsional)."
+        },
+        "pesan": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500,
+          "description": "Isi pesan masukan atau saran pengguna."
+        },
+        "rating": {
+          "type": "number",
+          "description": "Nilai legacy opsional (selalu null pada versi terbaru)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["baru", "dibaca", "ditindaklanjuti"],
+          "description": "Status tindak lanjut admin."
+        },
+        "catatanAdmin": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Catatan tindak lanjut dari admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat masukan dibuat."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat masukan terakhir diperbarui."
+        }
+      },
+      "required": [
+        "authorUid",
+        "anonim",
+        "peran",
+        "kategori",
+        "pesan",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CalibratedLocation": {
+      "title": "CalibratedLocation",
+      "description": "Koordinat peta nyata dan peta ilustrasi yang telah dikalibrasi oleh pengelola.",
+      "type": "object",
+      "properties": {
+        "lat": {
+          "type": "number",
+          "description": "Garis lintang lokasi (atau null jika belum ada)."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Garis bujur lokasi (atau null jika belum ada)."
+        },
+        "koordinatVerified": {
+          "type": "boolean",
+          "description": "Status verifikasi koordinat oleh pengelola."
+        },
+        "mapX": {
+          "type": "number",
+          "description": "Koordinat X pada SVG peta ilustrasi."
+        },
+        "mapY": {
+          "type": "number",
+          "description": "Koordinat Y pada SVG peta ilustrasi."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server pembaruan kalibrasi."
+        }
+      },
+      "required": ["koordinatVerified", "updatedAt"]
+    },
+    "LocationBubbleNotes": {
+      "title": "LocationBubbleNotes",
+      "description": "Daftar catatan fasilitas di dalam gedung atau lokasi kampus.",
+      "type": "object",
+      "properties": {
+        "notes": {
+          "type": "array",
+          "description": "Daftar maksimal 50 objek BubbleNote per lokasi."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server pembaruan catatan fasilitas."
+        }
+      },
+      "required": ["notes", "updatedAt"]
+    },
+    "WalkGraphConfig": {
+      "title": "WalkGraphConfig",
+      "description": "Graf jalur pejalan kaki pada peta ilustrasi Kampus A UNJ.",
+      "type": "object",
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "description": "Daftar simpul jalur pejalan kaki (maks 300 simpul)."
+        },
+        "edges": {
+          "type": "array",
+          "description": "Daftar sisi antar simpul jalur (maks 600 sisi)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server pembaruan graf jalur."
+        }
+      },
+      "required": ["nodes", "edges", "updatedAt"]
+    },
+    "GpsCampusConfig": {
+      "title": "GpsCampusConfig",
+      "description": "Konfigurasi geofence dan ambang batas GPS Kampus A UNJ.",
+      "type": "object",
+      "properties": {
+        "centerLat": {
+          "type": "number",
+          "description": "Latitude pusat Kampus A UNJ."
+        },
+        "centerLng": {
+          "type": "number",
+          "description": "Longitude pusat Kampus A UNJ."
+        },
+        "campusRadiusMeters": {
+          "type": "number",
+          "description": "Radius area kampus dalam meter."
+        },
+        "defaultWeakThresholdMeters": {
+          "type": "number",
+          "description": "Ambang default sinyal GPS lemah dalam meter."
+        },
+        "offRouteThresholdMeters": {
+          "type": "number",
+          "description": "Ambang melenceng dari jalur dalam meter."
+        },
+        "arrivalRadiusMeters": {
+          "type": "number",
+          "description": "Radius kedatangan di tujuan dalam meter."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server pembaruan konfigurasi GPS."
+        }
+      },
+      "required": [
+        "centerLat",
+        "centerLng",
+        "campusRadiusMeters",
+        "defaultWeakThresholdMeters",
+        "offRouteThresholdMeters",
+        "arrivalRadiusMeters",
+        "updatedAt"
+      ]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Dokumen peran admin terpercaya untuk kontrol akses pengelola.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Peran admin pengelola."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Email akun admin."
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/komasan/{entryId}": {
+      "schema": { "$ref": "#/entities/KomaSanFeedback" },
+      "description": "Kotak masukan dan saran pengguna Koma-san (berisi PII opsional, baca hanya untuk pemilik dan admin)."
+    },
+    "/calibrated_locations/{lokasiId}": {
+      "schema": { "$ref": "#/entities/CalibratedLocation" },
+      "description": "Koordinat terkalibrasi tiap lokasi kampus (publik baca, admin tulis)."
+    },
+    "/bubbleNotes/{lokasiId}": {
+      "schema": { "$ref": "#/entities/LocationBubbleNotes" },
+      "description": "Catatan fasilitas per lokasi kampus (publik baca, admin tulis)."
+    },
+    "/config/{configId}": {
+      "schema": { "$ref": "#/entities/WalkGraphConfig" },
+      "description": "Konfigurasi graf jalur pejalan kaki pada dokumen walkGraph (publik baca, admin tulis)."
+    },
+    "/konfigurasi/{configId}": {
+      "schema": { "$ref": "#/entities/GpsCampusConfig" },
+      "description": "Konfigurasi parameter GPS Kampus A pada dokumen gps (publik baca, admin tulis)."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Daftar UID admin terverifikasi (hanya dibaca pemilik atau admin)."
+    }
+  }
+}

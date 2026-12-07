@@ -90,14 +90,14 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 function getMarkerColor(kategori: Kategori, isSelected: boolean): string {
-  if (isSelected) return '#D9202F';
+  if (isSelected) return '#C92030';
   switch (kategori) {
     case 'gedung':
-      return '#00646A';
+      return '#134E2B';
     case 'fnb':
-      return '#FFDB00';
+      return '#F4C842';
     case 'fasilitas':
-      return '#2F7D4F';
+      return '#2E7D4B';
   }
 }
 
@@ -118,7 +118,7 @@ function getBlockDimensions(lokasi: Lokasi): { w: number; h: number; isLarge: bo
 
 const StaticCampusEnvironment = memo(function StaticCampusEnvironment() {
   return (
-    <g className="hand-drawn-wobble">
+    <g>
       {/* Latar langit peta kertas datar + bingkai luar krem berbingkai garis spidol */}
       <rect x="0" y="0" width={MAP_IMAGE_WIDTH} height={MAP_IMAGE_HEIGHT} fill="var(--air)" />
       <rect
@@ -175,9 +175,9 @@ const StaticCampusEnvironment = memo(function StaticCampusEnvironment() {
         stroke="var(--border-card)"
         strokeWidth="4"
       />
-      <ellipse cx="315" cy="580" rx="115" ry="70" fill="#2F7D4F" opacity="0.22" />
-      <ellipse cx="860" cy="640" rx="135" ry="85" fill="#2F7D4F" opacity="0.2" />
-      <ellipse cx="645" cy="840" rx="110" ry="64" fill="#2F7D4F" opacity="0.22" />
+      <ellipse cx="315" cy="580" rx="115" ry="70" fill="#2E7D4B" opacity="0.22" />
+      <ellipse cx="860" cy="640" rx="135" ry="85" fill="#2E7D4B" opacity="0.2" />
+      <ellipse cx="645" cy="840" rx="110" ry="64" fill="#2E7D4B" opacity="0.22" />
 
       {/* Kolam taman kampus (datar, outline spidol) */}
       <g transform="translate(658, 842)">
@@ -214,7 +214,7 @@ const StaticCampusEnvironment = memo(function StaticCampusEnvironment() {
       </g>
       <g
         fill="none"
-        stroke="#FFDB00"
+        stroke="#F4C842"
         strokeWidth="3"
         strokeDasharray="12 10"
         strokeLinecap="round"
@@ -232,20 +232,20 @@ const StaticCampusEnvironment = memo(function StaticCampusEnvironment() {
       {/* Rumpun pohon datar bergaris spidol */}
       <g>
         {[
-          { x: 108, y: 392, r: 24, c: '#2F7D4F' },
-          { x: 132, y: 416, r: 18, c: '#7FB487' },
-          { x: 96, y: 632, r: 26, c: '#2F7D4F' },
-          { x: 1005, y: 404, r: 28, c: '#2F7D4F' },
-          { x: 1022, y: 444, r: 21, c: '#7FB487' },
-          { x: 995, y: 684, r: 26, c: '#2F7D4F' },
-          { x: 966, y: 988, r: 25, c: '#2F7D4F' },
-          { x: 108, y: 970, r: 25, c: '#7FB487' },
-          { x: 315, y: 1055, r: 22, c: '#2F7D4F' },
-          { x: 865, y: 1068, r: 23, c: '#2F7D4F' },
+          { x: 108, y: 392, r: 24, c: '#2E7D4B' },
+          { x: 132, y: 416, r: 18, c: '#79B87E' },
+          { x: 96, y: 632, r: 26, c: '#2E7D4B' },
+          { x: 1005, y: 404, r: 28, c: '#2E7D4B' },
+          { x: 1022, y: 444, r: 21, c: '#79B87E' },
+          { x: 995, y: 684, r: 26, c: '#2E7D4B' },
+          { x: 966, y: 988, r: 25, c: '#2E7D4B' },
+          { x: 108, y: 970, r: 25, c: '#79B87E' },
+          { x: 315, y: 1055, r: 22, c: '#2E7D4B' },
+          { x: 865, y: 1068, r: 23, c: '#2E7D4B' },
         ].map((t, idx) => (
           <g key={idx} transform={`translate(${t.x}, ${t.y})`}>
-            <ellipse cx="0" cy={t.r * 0.7} rx={t.r * 0.72} ry={t.r * 0.3} fill="#0B3B3E" opacity="0.18" />
-            <circle cx="0" cy="0" r={t.r} fill={t.c} stroke="#0B3B3E" strokeWidth="2.5" />
+            <ellipse cx="0" cy={t.r * 0.7} rx={t.r * 0.72} ry={t.r * 0.3} fill="#0A331A" opacity="0.18" />
+            <circle cx="0" cy="0" r={t.r} fill={t.c} stroke="#0A331A" strokeWidth="2.5" />
           </g>
         ))}
       </g>
@@ -265,7 +265,7 @@ const StaticCampusEnvironment = memo(function StaticCampusEnvironment() {
         y1="264"
         x2={MAP_IMAGE_WIDTH - 36}
         y2="264"
-        stroke="#FFDB00"
+        stroke="#F4C842"
         strokeWidth="4"
         strokeDasharray="16 12"
       />
@@ -274,7 +274,7 @@ const StaticCampusEnvironment = memo(function StaticCampusEnvironment() {
         y1="312"
         x2={MAP_IMAGE_WIDTH - 36}
         y2="312"
-        stroke="#FFDB00"
+        stroke="#F4C842"
         strokeWidth="4"
         strokeDasharray="16 12"
       />
@@ -285,7 +285,7 @@ const StaticCampusEnvironment = memo(function StaticCampusEnvironment() {
         fill="var(--label-biru)"
         fontSize="28"
         fontWeight="700"
-        fontFamily="Poppins, Nunito Sans, sans-serif"
+        fontFamily="Outfit, Plus Jakarta Sans, sans-serif"
       >
         Jalan Pemuda
       </text>
@@ -305,7 +305,7 @@ const StaticCampusEnvironment = memo(function StaticCampusEnvironment() {
         y1="1174"
         x2={MAP_IMAGE_WIDTH - 36}
         y2="1174"
-        stroke="#FFDB00"
+        stroke="#F4C842"
         strokeWidth="4"
         strokeDasharray="16 12"
       />
@@ -314,7 +314,7 @@ const StaticCampusEnvironment = memo(function StaticCampusEnvironment() {
         y1="1222"
         x2={MAP_IMAGE_WIDTH - 36}
         y2="1222"
-        stroke="#FFDB00"
+        stroke="#F4C842"
         strokeWidth="4"
         strokeDasharray="16 12"
       />
@@ -325,7 +325,7 @@ const StaticCampusEnvironment = memo(function StaticCampusEnvironment() {
         fill="var(--label-biru)"
         fontSize="28"
         fontWeight="700"
-        fontFamily="Poppins, Nunito Sans, sans-serif"
+        fontFamily="Outfit, Plus Jakarta Sans, sans-serif"
       >
         Jalan Rawamangun
       </text>
@@ -335,11 +335,11 @@ const StaticCampusEnvironment = memo(function StaticCampusEnvironment() {
         <circle cx="0" cy="0" r="46" fill="var(--krem)" stroke="var(--border-card)" strokeWidth="3.5" />
         <path
           d="M 0 -34 L 9 -8 L 34 0 L 9 8 L 0 34 L -9 8 L -34 0 L -9 -8 Z"
-          fill="#FFDB00"
-          stroke="#0B3B3E"
+          fill="#F4C842"
+          stroke="#0A331A"
           strokeWidth="2"
         />
-        <path d="M 0 -32 L 10 4 L 0 -4 L -10 4 Z" fill="#D9202F" stroke="#0B3B3E" strokeWidth="1.8" />
+        <path d="M 0 -32 L 10 4 L 0 -4 L -10 4 Z" fill="#C92030" stroke="#0A331A" strokeWidth="1.8" />
         <text
           x="0"
           y="33"
@@ -347,7 +347,7 @@ const StaticCampusEnvironment = memo(function StaticCampusEnvironment() {
           fill="var(--label-biru)"
           fontSize="21"
           fontWeight="700"
-          fontFamily="Poppins, Nunito Sans, sans-serif"
+          fontFamily="Outfit, Plus Jakarta Sans, sans-serif"
         >
           U
         </text>
@@ -435,15 +435,15 @@ const InteractiveBuildingLayer = memo(function InteractiveBuildingLayer({
 
             {/* Bentuk bangunan / simbol khusus */}
             {isHalte ? (
-              <g className="hand-drawn-wobble">
+              <g>
                 <rect
                   x="-58"
                   y="-24"
                   width="116"
                   height="42"
                   rx="10"
-                  fill={isSelected ? '#FFF4CF' : '#FFDB00'}
-                  stroke={isSelected ? '#D9202F' : '#0B3B3E'}
+                  fill={isSelected ? '#E2EFE3' : '#F4C842'}
+                  stroke={isSelected ? '#C92030' : '#0A331A'}
                   strokeWidth={isSelected ? 4 : 3}
                 />
                 <rect
@@ -452,18 +452,18 @@ const InteractiveBuildingLayer = memo(function InteractiveBuildingLayer({
                   width="44"
                   height="26"
                   rx="6"
-                  fill="#D9202F"
-                  stroke="#0B3B3E"
+                  fill="#C92030"
+                  stroke="#0A331A"
                   strokeWidth="2"
                 />
                 <text
                   x="-24"
                   y="2"
                   textAnchor="middle"
-                  fill="#FFFDF5"
+                  fill="#FFFDF8"
                   fontSize="13"
                   fontWeight="700"
-                  fontFamily="Poppins, Nunito Sans, sans-serif"
+                  fontFamily="Outfit, Plus Jakarta Sans, sans-serif"
                 >
                   BUS
                 </text>
@@ -471,43 +471,43 @@ const InteractiveBuildingLayer = memo(function InteractiveBuildingLayer({
                   x="25"
                   y="2"
                   textAnchor="middle"
-                  fill="#0B3B3E"
+                  fill="#0A331A"
                   fontSize="13"
                   fontWeight="700"
-                  fontFamily="Poppins, Nunito Sans, sans-serif"
+                  fontFamily="Outfit, Plus Jakarta Sans, sans-serif"
                 >
                   HALTE
                 </text>
               </g>
             ) : isMasjid ? (
-              <g className="hand-drawn-wobble">
+              <g>
                 <rect
                   x="-26"
                   y="-19"
                   width="52"
                   height="38"
                   rx="10"
-                  fill={isSelected ? '#FFF4CF' : 'var(--krem)'}
-                  stroke={isSelected ? '#D9202F' : '#0B3B3E'}
+                  fill={isSelected ? '#E2EFE3' : 'var(--krem)'}
+                  stroke={isSelected ? '#C92030' : '#0A331A'}
                   strokeWidth={isSelected ? 4 : 3}
                 />
                 <path
                   d="M -12 9 V -2 Q 0 -14 12 -2 V 9 Z"
-                  fill={isSelected ? '#D9202F' : '#2F7D4F'}
-                  stroke="#0B3B3E"
+                  fill={isSelected ? '#C92030' : '#2E7D4B'}
+                  stroke="#0A331A"
                   strokeWidth="2"
                 />
-                <circle cx="0" cy="-12" r="2.5" fill="#FFDB00" />
+                <circle cx="0" cy="-12" r="2.5" fill="#F4C842" />
               </g>
             ) : (
-              <g className="hand-drawn-wobble">
+              <g>
                 <rect
                   x={-w / 2}
                   y={-h / 2 + 4}
                   width={w}
                   height={h}
                   rx="12"
-                  fill="#0B3B3E"
+                  fill="#0A331A"
                   opacity="0.16"
                 />
                 <rect
@@ -516,8 +516,8 @@ const InteractiveBuildingLayer = memo(function InteractiveBuildingLayer({
                   width={w}
                   height={h}
                   rx="12"
-                  fill={isSelected ? '#FFF4CF' : isLapangan ? 'var(--taman)' : 'var(--bg-surface-alt)'}
-                  stroke={isSelected ? '#D9202F' : '#0B3B3E'}
+                  fill={isSelected ? '#E2EFE3' : isLapangan ? 'var(--taman)' : 'var(--bg-surface-alt)'}
+                  stroke={isSelected ? '#C92030' : '#0A331A'}
                   strokeWidth={isSelected ? 4 : 3}
                 />
               </g>
@@ -532,7 +532,7 @@ const InteractiveBuildingLayer = memo(function InteractiveBuildingLayer({
                 fill="var(--label-biru)"
                 fontSize={labelFontSize}
                 fontWeight="700"
-                fontFamily="Poppins, Nunito Sans, sans-serif"
+                fontFamily="Outfit, Plus Jakarta Sans, sans-serif"
               >
                 {lokasi.nama}
               </text>
@@ -545,7 +545,7 @@ const InteractiveBuildingLayer = memo(function InteractiveBuildingLayer({
                 cy={isHalte || isMasjid ? -22 : -h / 2 + 4}
                 r={isSelected ? 16 : 12}
                 fill={fill}
-                stroke="#0B3B3E"
+                stroke="#0A331A"
                 strokeWidth="3"
               />
             </g>
@@ -559,18 +559,18 @@ const InteractiveBuildingLayer = memo(function InteractiveBuildingLayer({
                   width={lokasi.nama.length * 9.4 + 36}
                   height="28"
                   rx="10"
-                  fill={isSelected ? '#FFF4CF' : '#0B3B3E'}
-                  stroke={isSelected ? '#D9202F' : '#FFDB00'}
+                  fill={isSelected ? '#E2EFE3' : '#0A331A'}
+                  stroke={isSelected ? '#C92030' : '#F4C842'}
                   strokeWidth="2.5"
                 />
                 <text
                   x="0"
                   y="2"
                   textAnchor="middle"
-                  fill={isSelected ? '#0B3B3E' : '#FFFDF5'}
+                  fill={isSelected ? '#0A331A' : '#FFFDF8'}
                   fontSize="13"
                   fontWeight="700"
-                  fontFamily="Poppins, Nunito Sans, sans-serif"
+                  fontFamily="Outfit, Plus Jakarta Sans, sans-serif"
                 >
                   {lokasi.nama}
                 </text>
@@ -1159,7 +1159,7 @@ export function IllustratedMap({
     >
       {/* Banner status di atas peta */}
       {tapPickMode && (
-        <div className="absolute top-2.5 left-2.5 right-2.5 z-20 rounded-xl border-2 border-[var(--border-card)] bg-[var(--kuning)] px-3 py-2 text-[13px] font-bold text-[#0B3B3E] text-center">
+        <div className="absolute top-2.5 left-2.5 right-2.5 z-20 rounded-2xl border border-[var(--border-subtle)] bg-[var(--kuning)] px-3 py-2 text-[13px] font-bold text-[#0A331A] text-center shadow-[var(--shadow-card)]">
           {simulatePickMode
             ? 'Ketuk titik di peta untuk menempatkan posisi simulasi GPS'
             : 'Ketuk titik jalan atau area di peta untuk menentukan posisi awalmu'}
@@ -1167,20 +1167,20 @@ export function IllustratedMap({
       )}
 
       {!tapPickMode && isLostSignal && (
-        <div className="absolute top-2.5 left-2.5 right-2.5 z-20 rounded-xl border-2 border-[var(--border-card)] bg-[var(--merah)] px-3 py-2 text-[13px] font-bold text-[var(--text-on-merah)] text-center">
+        <div className="absolute top-2.5 left-2.5 right-2.5 z-20 rounded-2xl border border-[var(--border-subtle)] bg-[var(--merah)] px-3 py-2 text-[13px] font-bold text-[var(--text-on-merah)] text-center shadow-[var(--shadow-card)]">
           Sinyalnya hilang, aku tunggu ya
         </div>
       )}
 
       {!tapPickMode && !isLostSignal && gpsActiveOnMap && !gpsAffineValid && (
-        <div className="absolute top-2.5 left-2.5 right-2.5 z-20 rounded-xl border-2 border-[var(--border-card)] bg-[var(--kuning)] px-3 py-2 text-[13px] font-bold text-[#0B3B3E]">
+        <div className="absolute top-2.5 left-2.5 right-2.5 z-20 rounded-2xl border border-[var(--border-subtle)] bg-[var(--kuning)] px-3 py-2 text-[13px] font-bold text-[#0A331A] shadow-[var(--shadow-card)]">
           Kalibrasi peta belum lengkap — titik GPS belum bisa dipetakan di Peta Ilustrasi (perlu
           minimal 3 lokasi terverifikasi di Peta Nyata).
         </div>
       )}
 
       {!tapPickMode && !isLostSignal && gpsActiveOnMap && gpsAffineValid && isWeakSignal && (
-        <div className="absolute top-2.5 left-2.5 right-2.5 z-20 rounded-xl border-2 border-[var(--border-card)] bg-[var(--kuning)] px-3 py-2 text-[13px] font-bold text-[#0B3B3E] text-center">
+        <div className="absolute top-2.5 left-2.5 right-2.5 z-20 rounded-2xl border border-[var(--border-subtle)] bg-[var(--kuning)] px-3 py-2 text-[13px] font-bold text-[#0A331A] text-center shadow-[var(--shadow-card)]">
           Sinyal GPS lemah — animasi jalan otomatis dijeda sementara
         </div>
       )}
@@ -1231,7 +1231,7 @@ export function IllustratedMap({
                     y1={a.y}
                     x2={b.x}
                     y2={b.y}
-                    stroke={highlight ? '#D9202F' : '#00646A'}
+                    stroke={highlight ? '#C92030' : '#134E2B'}
                     strokeWidth={highlight ? 6 : 4}
                     strokeLinecap="round"
                   />
@@ -1266,8 +1266,8 @@ export function IllustratedMap({
                       cx="0"
                       cy="0"
                       r={isSelectedNode ? 13 : 9}
-                      fill={isSelectedNode ? '#D9202F' : isIsolated ? '#D9202F' : '#FFDB00'}
-                      stroke="#0B3B3E"
+                      fill={isSelectedNode ? '#C92030' : isIsolated ? '#C92030' : '#F4C842'}
+                      stroke="#0A331A"
                       strokeWidth="3"
                     />
                   </g>
@@ -1276,7 +1276,7 @@ export function IllustratedMap({
             </g>
           )}
 
-          {/* Garis rute jalan kaki (#D9202F dashed rounded 6px) */}
+          {/* Garis rute jalan kaki (#C92030 dashed rounded 6px) */}
           {polylineAttr && (
             <g className="pointer-events-none">
               <polyline
@@ -1290,7 +1290,7 @@ export function IllustratedMap({
               <polyline
                 points={polylineAttr}
                 fill="none"
-                stroke="#D9202F"
+                stroke="#C92030"
                 strokeWidth="6"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -1302,15 +1302,15 @@ export function IllustratedMap({
                   cx={routeStartPoint.x}
                   cy={routeStartPoint.y}
                   r="10"
-                  fill="#00646A"
-                  stroke="#0B3B3E"
+                  fill="#134E2B"
+                  stroke="#0A331A"
                   strokeWidth="3"
                 />
               )}
               {routeEndPoint && (
                 <g transform={`translate(${routeEndPoint.x}, ${routeEndPoint.y})`}>
-                  <circle cx="0" cy="0" r="12" fill="#D9202F" stroke="#0B3B3E" strokeWidth="3" />
-                  <circle cx="0" cy="0" r="4.5" fill="#FFDB00" />
+                  <circle cx="0" cy="0" r="12" fill="#C92030" stroke="#0A331A" strokeWidth="3" />
+                  <circle cx="0" cy="0" r="4.5" fill="#F4C842" />
                 </g>
               )}
             </g>
@@ -1324,9 +1324,9 @@ export function IllustratedMap({
                   cx={gpsProjection.x}
                   cy={gpsProjection.y}
                   r={gpsAccuracyRadiusPx}
-                  fill="#00646A"
+                  fill="#134E2B"
                   fillOpacity={0.14}
-                  stroke="#00646A"
+                  stroke="#134E2B"
                   strokeWidth="2.5"
                   strokeDasharray="6 4"
                 />
@@ -1335,8 +1335,8 @@ export function IllustratedMap({
                 <g
                   transform={`translate(${gpsProjection.x}, ${gpsProjection.y}) rotate(${gpsProjection.edgeAngleDeg})`}
                 >
-                  <circle cx="0" cy="0" r="18" fill="#00646A" stroke="#0B3B3E" strokeWidth="3" />
-                  <path d="M -4 -7 L 9 0 L -4 7 Z" fill="#FFDB00" />
+                  <circle cx="0" cy="0" r="18" fill="#134E2B" stroke="#0A331A" strokeWidth="3" />
+                  <path d="M -4 -7 L 9 0 L -4 7 Z" fill="#F4C842" />
                 </g>
               )}
             </g>
@@ -1483,7 +1483,7 @@ export function IllustratedMap({
       </div>
 
       {/* Info skala ringkas */}
-      <div className="font-display absolute left-3 bottom-3 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] px-3 py-1 text-[13px] font-bold text-[var(--text-primary)] tabular-nums pointer-events-none">
+      <div className="font-display absolute left-3 bottom-3 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-3.5 py-1 text-[13px] font-bold text-[var(--text-primary)] tabular-nums pointer-events-none shadow-[var(--shadow-soft)]">
         {Math.round(zoomUi * 100)}%
       </div>
     </div>

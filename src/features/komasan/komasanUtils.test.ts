@@ -49,7 +49,7 @@ test('buildKomaSanCsv melakukan escaping RFC-4180 dengan benar', () => {
       lokasiTerkait: 'SFD Tower A FT',
       catatanId: 'n-1',
       pesan: 'Info "Lantai 6", kurang tepat\nMohon dicek',
-      rating: 4,
+      rating: null,
       createdAt: '2026-12-06T10:00:00.000Z',
       synced: true,
       status: 'baru',

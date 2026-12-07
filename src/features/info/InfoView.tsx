@@ -35,10 +35,12 @@ import { INITIAL_LOCATIONS, UNJ_CAMPUS_A_CENTER } from '../../lib/geo';
 import { computeAffineTransform, mapXYToLatLng } from '../../lib/geoToMap';
 import { computeIllustratedRoute, type LatLngPoint } from '../../lib/routing';
 import {
+  getFirebaseProjectInfo,
   isFirebaseConfigured,
   saveCalibratedLocation,
   saveGpsCampusConfig,
 } from '../../lib/firebase';
+import { useFirebaseAuth } from '../../lib/FirebaseContext';
 import {
   readAdminLockoutState,
   sanitizeGpsCampusConfig,
@@ -172,7 +174,10 @@ export function InfoView({
     return () => window.clearTimeout(t);
   }, [debugCopiedMsg]);
 
+  const { user, isAdmin, authBusy, authError, signIn, signOut, clearAuthError } =
+    useFirebaseAuth();
   const firebaseReady = isFirebaseConfigured();
+  const firebaseProject = useMemo(() => getFirebaseProjectInfo(), []);
   const configuredPin = import.meta.env.VITE_ADMIN_PIN?.trim() ?? '';
   const isSecureCtx = typeof window === 'undefined' ? true : window.isSecureContext;
 
@@ -244,15 +249,21 @@ export function InfoView({
   const handleCalibrationPick = async (lat: number, lng: number) => {
     if (!calibrationTarget) return;
     setCalibrationStatus('Menyimpan koordinat...');
-    const { point, synced } = await saveCalibratedLocation(calibrationTarget.id, lat, lng, {
-      koordinatVerified: true,
-    });
-    onLocationCalibrated(calibrationTarget.id, point);
-    setCalibrationStatus(
-      `${calibrationTarget.nama} terkalibrasi (${point.lat?.toFixed(6)}, ${point.lng?.toFixed(6)})${
-        synced ? ' · tersinkron' : ' · tersimpan lokal'
-      }`,
-    );
+    try {
+      const { point, synced } = await saveCalibratedLocation(calibrationTarget.id, lat, lng, {
+        koordinatVerified: true,
+      });
+      onLocationCalibrated(calibrationTarget.id, point);
+      setCalibrationStatus(
+        `${calibrationTarget.nama} terkalibrasi (${point.lat?.toFixed(6)}, ${point.lng?.toFixed(6)})${
+          synced ? ' · tersinkron ke Firestore' : ' · tersimpan lokal'
+        }`,
+      );
+    } catch {
+      setCalibrationStatus(
+        'Gagal menyinkronkan ke Firestore. Pastikan kamu masuk dengan akun Admin Google.',
+      );
+    }
   };
 
   const handleExportLocationsJson = () => {
@@ -303,15 +314,22 @@ export function InfoView({
     setSavingCampusConfig(true);
     setCampusConfigStatus(null);
     const sanitized = sanitizeGpsCampusConfig(campusDraft);
-    const { config, synced } = await saveGpsCampusConfig(sanitized);
-    gps.setCampusConfig(config);
-    setCampusDraft(config);
-    setSavingCampusConfig(false);
-    setCampusConfigStatus(
-      synced
-        ? 'Konfigurasi GPS kampus tersimpan & tersinkron ke Firestore'
-        : 'Konfigurasi GPS kampus tersimpan di perangkat ini',
-    );
+    try {
+      const { config, synced } = await saveGpsCampusConfig(sanitized);
+      gps.setCampusConfig(config);
+      setCampusDraft(config);
+      setCampusConfigStatus(
+        synced
+          ? 'Konfigurasi GPS kampus tersimpan & tersinkron ke Firestore'
+          : 'Konfigurasi GPS kampus tersimpan di perangkat ini',
+      );
+    } catch {
+      setCampusConfigStatus(
+        'Gagal menyimpan ke Firestore. Pastikan masuk dengan akun Google Admin.',
+      );
+    } finally {
+      setSavingCampusConfig(false);
+    }
   };
 
   const lastUpdateAgeSec =
@@ -358,16 +376,16 @@ export function InfoView({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.18 }}
-        className="hero-stitched unj-card relative rounded-3xl bg-[var(--bg-surface)] p-6 overflow-hidden"
+        className="unj-card relative rounded-3xl bg-[var(--bg-surface)] p-6 overflow-hidden"
       >
         <div>
           <div className="text-[13px] font-bold text-[var(--teal)]">
             Panduan Kampus A UNJ
           </div>
-          <h1 className="hand-drawn-wobble font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)] mt-0.5">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)] mt-0.5">
             Informasi &amp; Pengaturan
           </h1>
-          <p className="text-sm font-semibold text-[var(--text-secondary)] mt-0.5">
+          <p className="text-sm font-medium text-[var(--text-secondary)] mt-0.5">
             Atur tampilan, kalibrasi GPS real-time, uji lapangan, dan mode pengelola.
           </p>
         </div>
@@ -388,7 +406,7 @@ export function InfoView({
                 className="flex items-start gap-3 text-sm text-[var(--text-secondary)]"
               >
                 <span
-                  className={`font-display min-w-[34px] h-7 px-2 rounded-xl border-2 border-[var(--border-card)] ${item.badgeClass} text-[13px] font-bold flex items-center justify-center shrink-0 mt-0.5`}
+                  className={`font-display min-w-[34px] h-7 px-2 rounded-full shadow-[var(--shadow-soft)] ${item.badgeClass} text-[13px] font-bold flex items-center justify-center shrink-0 mt-0.5`}
                 >
                   {item.nomor}
                 </span>
@@ -444,8 +462,8 @@ export function InfoView({
         className="unj-card rounded-3xl bg-[var(--bg-surface)] p-5 space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="w-10 h-10 rounded-xl border-2 border-[var(--border-card)] bg-[var(--kuning)] text-[var(--text-on-kuning)] flex items-center justify-center">
+          <div className="flex items-center gap-2.5">
+            <span className="w-10 h-10 rounded-xl border border-[var(--border-subtle)] bg-[var(--kuning)] text-[var(--text-on-kuning)] flex items-center justify-center shadow-[var(--shadow-soft)]">
               <Sliders className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
             </span>
             <div>
@@ -461,14 +479,14 @@ export function InfoView({
           <button
             type="button"
             onClick={() => setGpsSettingsOpen((prev) => !prev)}
-            className="unj-btn min-h-[40px] px-3.5 rounded-xl bg-[var(--bg-canvas)] text-[13px] font-bold text-[var(--text-primary)]"
+            className="unj-btn min-h-[40px] px-4 rounded-full bg-[var(--bg-canvas)] text-[13px] font-bold text-[var(--text-primary)]"
           >
             {gpsSettingsOpen ? 'Sembunyikan' : 'Tampilkan'}
           </button>
         </div>
 
         {gpsSettingsOpen && (
-          <div className="space-y-5 pt-2 border-t-2 border-[var(--border-muted)]">
+          <div className="space-y-5 pt-3 border-t border-[var(--border-subtle)]">
             {/* Mode Daya & Akurasi */}
             <div className="space-y-2">
               <div className="text-[13px] font-bold text-[var(--text-primary)]">
@@ -511,7 +529,7 @@ export function InfoView({
 
             {/* Sliders: Ambang sinyal lemah & Jarak min update */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] p-3.5 space-y-2">
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 space-y-2 shadow-[var(--shadow-soft)]">
                 <div className="flex items-center justify-between text-[13px] font-bold">
                   <label htmlFor="gps-weak-slider">Ambang sinyal lemah</label>
                   <span className="tabular-nums text-[var(--teal)]">
@@ -535,7 +553,7 @@ export function InfoView({
                 </p>
               </div>
 
-              <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] p-3.5 space-y-2">
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 space-y-2 shadow-[var(--shadow-soft)]">
                 <div className="flex items-center justify-between text-[13px] font-bold">
                   <label htmlFor="gps-mindist-slider">Jarak minimum pembaruan</label>
                   <span className="tabular-nums text-[var(--teal)]">
@@ -667,7 +685,7 @@ export function InfoView({
                 return (
                   <div
                     key={sw.key}
-                    className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] p-3 flex items-center justify-between gap-3"
+                    className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 flex items-center justify-between gap-3 shadow-[var(--shadow-soft)]"
                   >
                     <div className="min-w-0">
                       <div className="text-[13px] font-bold text-[var(--text-primary)]">
@@ -687,13 +705,13 @@ export function InfoView({
                         }
                         gps.updateSettings({ [sw.key]: nextVal });
                       }}
-                      className={`relative w-13 h-7 rounded-full border-2 border-[var(--border-card)] transition-colors shrink-0 disabled:opacity-45 ${
+                      className={`relative w-13 h-7 rounded-full border border-[var(--border-subtle)] transition-colors shrink-0 disabled:opacity-45 ${
                         checked ? 'bg-[var(--teal)]' : 'bg-[var(--bg-surface)]'
                       }`}
                     >
                       <span
-                        className={`block w-4 h-4 rounded-full bg-[var(--kuning)] border-2 border-[var(--border-card)] transition-transform ${
-                          checked ? 'translate-x-6' : 'translate-x-1'
+                        className={`block w-5 h-5 rounded-full bg-[var(--kuning)] shadow-sm transition-transform ${
+                          checked ? 'translate-x-6.5' : 'translate-x-1'
                         }`}
                       />
                     </button>
@@ -706,7 +724,7 @@ export function InfoView({
               <button
                 type="button"
                 onClick={() => gps.resetSettings()}
-                className="unj-btn min-h-[42px] px-4 rounded-xl bg-[var(--bg-canvas)] text-[13px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5"
+                className="unj-btn min-h-[42px] px-4 rounded-full bg-[var(--bg-canvas)] text-[13px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5"
               >
                 <RotateCcw className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                 <span>Reset ke Pengaturan Awal</span>
@@ -715,7 +733,7 @@ export function InfoView({
               <button
                 type="button"
                 onClick={() => setGpsTestOpen((prev) => !prev)}
-                className="unj-btn-primary min-h-[42px] px-4 rounded-xl bg-[var(--kuning)] text-[var(--text-on-kuning)] text-[13px] font-bold inline-flex items-center gap-1.5"
+                className="unj-btn-primary min-h-[42px] px-4 rounded-full bg-[var(--kuning)] text-[var(--text-on-kuning)] text-[13px] font-bold inline-flex items-center gap-1.5"
               >
                 <Activity className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                 <span>{gpsTestOpen ? 'Tutup Uji GPS & Simulasi' : 'Buka Uji GPS & Simulasi'}</span>
@@ -733,7 +751,7 @@ export function InfoView({
               exit={{ opacity: 0, height: 0 }}
               className="overflow-hidden"
             >
-              <div className="pt-4 mt-2 border-t-2 border-[var(--border-card)] space-y-4">
+              <div className="pt-4 mt-2 border-t border-[var(--border-subtle)] space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
@@ -754,7 +772,7 @@ export function InfoView({
                         gps.requestStartGps();
                       }
                     }}
-                    className={`unj-btn-primary min-h-[42px] px-4 rounded-xl text-[13px] font-bold inline-flex items-center gap-1.5 ${
+                    className={`unj-btn-primary min-h-[42px] px-4 rounded-full text-[13px] font-bold inline-flex items-center gap-1.5 ${
                       isGpsRunning
                         ? 'bg-[var(--merah)] text-[var(--text-on-merah)]'
                         : 'bg-[var(--teal)] text-[var(--text-on-teal)]'
@@ -766,13 +784,13 @@ export function InfoView({
                 </div>
 
                 {!isSecureCtx && (
-                  <div className="rounded-xl border-2 border-[var(--merah)] bg-[var(--bg-canvas)] px-3.5 py-2 text-[13px] font-bold text-[var(--text-merah)]">
+                  <div className="rounded-xl border border-[var(--merah)] bg-[var(--bg-canvas)] px-3.5 py-2 text-[13px] font-bold text-[var(--text-merah)]">
                     GPS browser mewajibkan koneksi HTTPS (atau localhost saat pengembangan).
                   </div>
                 )}
 
                 {gps.permissionState === 'denied' && (
-                  <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--kuning)] p-3.5 text-[13px] text-[var(--text-on-kuning)] space-y-1">
+                  <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--kuning)] p-3.5 text-[13px] text-[var(--text-on-kuning)] space-y-1 shadow-[var(--shadow-soft)]">
                     <div className="font-bold">Cara aktifkan ulang izin lokasi:</div>
                     <p>Chrome Android/Desktop: Ketuk ikon gembok di bilah alamat → Izin → Lokasi → Izinkan.</p>
                     <p>Safari iPhone: Pengaturan iOS → Privasi &amp; Keamanan → Layanan Lokasi → Safari.</p>
@@ -782,7 +800,7 @@ export function InfoView({
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
                   {/* Pembacaan Angka Real-Time */}
                   <div className="md:col-span-7 grid grid-cols-2 gap-2.5">
-                    <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] p-3 col-span-2">
+                    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 col-span-2 shadow-[var(--shadow-soft)]">
                       <div className="text-[13px] font-bold text-[var(--text-secondary)]">
                         Koordinat (6 desimal)
                       </div>
@@ -793,14 +811,14 @@ export function InfoView({
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] p-3 col-span-2 space-y-1.5">
+                    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 col-span-2 space-y-1.5 shadow-[var(--shadow-soft)]">
                       <div className="flex items-center justify-between text-[13px] font-bold">
                         <span>Akurasi &amp; Kekuatan Sinyal</span>
                         <span className="tabular-nums">
                           {gps.position ? `± ${Math.round(gps.position.accuracy)} m` : '—'} · {accuracySignalMeta.label}
                         </span>
                       </div>
-                      <div className="w-full h-3 rounded-full border-2 border-[var(--border-card)] bg-[var(--bg-surface)] overflow-hidden">
+                      <div className="w-full h-3 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
                         <div
                           className={`h-full ${accuracySignalMeta.barClass} transition-all`}
                           style={{ width: `${accuracySignalMeta.widthPct}%` }}
@@ -808,7 +826,7 @@ export function InfoView({
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] p-3">
+                    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 shadow-[var(--shadow-soft)]">
                       <div className="text-[13px] font-semibold text-[var(--text-secondary)]">Kecepatan</div>
                       <div className="font-display text-sm font-bold tabular-nums mt-0.5">
                         {gps.position?.speed !== null && gps.position?.speed !== undefined
@@ -817,7 +835,7 @@ export function InfoView({
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] p-3">
+                    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 shadow-[var(--shadow-soft)]">
                       <div className="text-[13px] font-semibold text-[var(--text-secondary)]">Arah Kompas</div>
                       <div className="font-display text-sm font-bold tabular-nums mt-0.5">
                         {gps.compassHeading !== null
@@ -826,14 +844,14 @@ export function InfoView({
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] p-3">
+                    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 shadow-[var(--shadow-soft)]">
                       <div className="text-[13px] font-semibold text-[var(--text-secondary)]">Pembaruan Terakhir</div>
                       <div className="font-display text-sm font-bold tabular-nums mt-0.5">
                         {lastUpdateAgeSec !== null ? `${lastUpdateAgeSec} dtk lalu` : 'Belum ada'}
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] p-3">
+                    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 shadow-[var(--shadow-soft)]">
                       <div className="text-[13px] font-semibold text-[var(--text-secondary)]">Paket Diterima / Ditolak</div>
                       <div className="font-display text-sm font-bold tabular-nums mt-0.5">
                         {gps.updateCount} masuk · {gps.rejectedCount} lompatan ditolak
@@ -842,7 +860,7 @@ export function InfoView({
                   </div>
 
                   {/* Mini-Map SVG Kampus A */}
-                  <div className="md:col-span-5 rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] p-3 flex flex-col justify-between gap-2">
+                  <div className="md:col-span-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 flex flex-col justify-between gap-2 shadow-[var(--shadow-soft)]">
                     <div className="text-[13px] font-bold text-[var(--text-primary)] flex items-center justify-between">
                       <span>Mini-Peta Kampus A</span>
                       <span className="tabular-nums text-[var(--text-secondary)]">
@@ -853,12 +871,12 @@ export function InfoView({
                     </div>
                     <svg
                       viewBox="0 0 220 140"
-                      className="w-full h-36 rounded-xl border-2 border-[var(--border-card)] bg-[var(--air)]"
+                      className="w-full h-36 rounded-xl border border-[var(--border-subtle)] bg-[var(--air)]"
                       role="img"
                       aria-label="Peta mini posisi relatif terhadap pusat Kampus A"
                     >
-                      <rect x="8" y="8" width="204" height="124" rx="14" fill="var(--krem)" stroke="var(--border-card)" strokeWidth="2" />
-                      <circle cx="110" cy="70" r="48" fill="var(--taman)" fillOpacity="0.45" stroke="var(--border-card)" strokeDasharray="4 4" strokeWidth="2" />
+                      <rect x="8" y="8" width="204" height="124" rx="14" fill="var(--krem)" stroke="var(--border-card)" strokeWidth="1.5" />
+                      <circle cx="110" cy="70" r="48" fill="var(--taman)" fillOpacity="0.45" stroke="var(--border-card)" strokeDasharray="4 4" strokeWidth="1.5" />
                       <circle cx="110" cy="70" r="4" fill="var(--teal)" />
                       <text x="110" y="84" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-primary)">
                         Pusat Kampus A
@@ -881,7 +899,7 @@ export function InfoView({
                 </div>
 
                 {/* Salin Info Debug dengan Opt-in Privasi */}
-                <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-[var(--shadow-soft)]">
                   <label className="inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--text-primary)] cursor-pointer">
                     <input
                       type="checkbox"
@@ -895,7 +913,7 @@ export function InfoView({
                   <button
                     type="button"
                     onClick={handleCopyDebugInfo}
-                    className="unj-btn min-h-[40px] px-4 rounded-xl bg-[var(--bg-surface)] text-[13px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5"
+                    className="unj-btn min-h-[40px] px-4 rounded-full bg-[var(--bg-surface)] text-[13px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5"
                   >
                     <Copy className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                     <span>Salin Info Debug</span>
@@ -909,7 +927,7 @@ export function InfoView({
                 )}
 
                 {/* Mode Simulasi Tes Lapangan (In-Memory) */}
-                <div className="rounded-2xl border-2 border-dashed border-[var(--border-card)] bg-[var(--bg-surface-soft)] p-4 space-y-3">
+                <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h4 className="font-display text-sm font-bold text-[var(--text-primary)]">
@@ -924,7 +942,7 @@ export function InfoView({
                       <button
                         type="button"
                         onClick={() => gps.stopSimulation()}
-                        className="unj-btn min-h-[40px] px-3.5 rounded-xl bg-[var(--merah)] text-[var(--text-on-merah)] text-[13px] font-bold inline-flex items-center gap-1.5"
+                        className="unj-btn min-h-[40px] px-4 rounded-full bg-[var(--merah)] text-[var(--text-on-merah)] text-[13px] font-bold inline-flex items-center gap-1.5"
                       >
                         <Square className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                         <span>Hentikan Simulasi</span>
@@ -942,7 +960,7 @@ export function InfoView({
                           gps.startSimulatedPoint(UNJ_CAMPUS_A_CENTER[0], UNJ_CAMPUS_A_CENTER[1], 8);
                         }
                       }}
-                      className="unj-btn min-h-[42px] px-3.5 rounded-xl bg-[var(--bg-surface)] text-[13px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5"
+                      className="unj-btn min-h-[42px] px-4 rounded-full bg-[var(--bg-surface)] text-[13px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5"
                     >
                       <MapPin className="w-4 h-4 text-[var(--teal)]" strokeWidth={2.25} aria-hidden="true" />
                       <span>Pilih titik di peta</span>
@@ -954,7 +972,7 @@ export function InfoView({
                         const route = buildSampleCampusWalkRoute(locations, walkGraph);
                         gps.startSimulatedRouteWalk(route, gps.simulationSpeedMultiplier);
                       }}
-                      className="unj-btn min-h-[42px] px-3.5 rounded-xl bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold inline-flex items-center gap-1.5"
+                      className="unj-btn min-h-[42px] px-4 rounded-full bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold inline-flex items-center gap-1.5"
                     >
                       <Play className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                       <span>Simulasi jalan di rute</span>
@@ -963,20 +981,20 @@ export function InfoView({
                     <button
                       type="button"
                       onClick={() => gps.triggerWeakSignalSimulation()}
-                      className="unj-btn min-h-[42px] px-3.5 rounded-xl bg-[var(--kuning)] text-[var(--text-on-kuning)] text-[13px] font-bold inline-flex items-center gap-1.5"
+                      className="unj-btn min-h-[42px] px-4 rounded-full bg-[var(--kuning)] text-[var(--text-on-kuning)] text-[13px] font-bold inline-flex items-center gap-1.5"
                     >
                       <Wifi className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                       <span>Tes sinyal lemah (10 dtk)</span>
                     </button>
 
-                    <div className="inline-flex rounded-xl border-2 border-[var(--border-card)] overflow-hidden">
+                    <div className="inline-flex rounded-full border border-[var(--border-subtle)] overflow-hidden shadow-[var(--shadow-soft)]">
                       {([1, 2] as const).map((spd) => (
                         <button
                           key={spd}
                           type="button"
                           onClick={() => gps.setSimulationSpeedMultiplier(spd)}
                           aria-pressed={gps.simulationSpeedMultiplier === spd}
-                          className={`min-h-[40px] px-3 text-[13px] font-bold ${
+                          className={`min-h-[40px] px-3.5 text-[13px] font-bold ${
                             gps.simulationSpeedMultiplier === spd
                               ? 'bg-[var(--kuning)] text-[var(--text-on-kuning)]'
                               : 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
@@ -999,19 +1017,30 @@ export function InfoView({
         aria-label="Mode Admin"
         className="unj-card rounded-3xl bg-[var(--bg-surface)] p-5 space-y-4"
       >
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-[var(--teal)]" strokeWidth={2.25} aria-hidden="true" />
-            <span>Panel Pengelola (Admin)</span>
-          </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-[var(--teal)]" strokeWidth={2.25} aria-hidden="true" />
+              <span>Panel Pengelola (Admin)</span>
+            </h2>
+            {firebaseReady && (
+              <p className="text-[13px] font-semibold text-[var(--text-hijau)] mt-0.5">
+                Firebase Terhubung · {firebaseProject.projectId}
+                {user && isAdmin && user.email ? ` · ${user.email}` : ''}
+              </p>
+            )}
+          </div>
           {adminUnlocked && (
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
+                if (user) {
+                  await signOut();
+                }
                 onAdminUnlockChange(false);
                 setCalibrationOpen(false);
               }}
-              className="unj-btn min-h-[40px] px-3.5 rounded-xl bg-[var(--merah)] text-[var(--text-on-merah)] text-[13px] font-bold inline-flex items-center gap-1.5"
+              className="unj-btn min-h-[40px] px-4 rounded-full bg-[var(--merah)] text-[var(--text-on-merah)] text-[13px] font-bold inline-flex items-center gap-1.5"
             >
               <LogOut className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
               <span>Keluar Admin</span>
@@ -1020,54 +1049,103 @@ export function InfoView({
         </div>
 
         {!firebaseReady && (
-          <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--kuning)] px-3.5 py-2.5 text-[13px] font-bold text-[var(--text-on-kuning)]">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--kuning)] px-3.5 py-2.5 text-[13px] font-bold text-[var(--text-on-kuning)]">
             Mode lokal: data disimpan di perangkat ini (Firebase belum dikonfigurasi)
           </div>
         )}
 
         {!adminUnlocked ? (
-          <form onSubmit={handleAdminSubmit} className="space-y-3">
-            <label
-              htmlFor="admin-pin-input"
-              className="block text-[13px] font-semibold text-[var(--text-secondary)]"
-            >
-              Masukkan PIN admin untuk membuka pengelola Bubble Notes, Kotak Masuk Koma-san,
-              konfigurasi GPS kampus, dan kalibrasi peta.
-            </label>
-            <div className="flex items-center gap-2 max-w-md">
-              <div className="relative flex-1">
-                <Lock
-                  className="w-5 h-5 text-[var(--text-secondary)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                  strokeWidth={2.25}
-                  aria-hidden="true"
-                />
-                <input
-                  id="admin-pin-input"
-                  type="password"
-                  disabled={isLockedOut}
-                  value={pinInput}
-                  onChange={(e) => setPinInput(e.target.value)}
-                  placeholder="PIN Admin"
-                  autoComplete="off"
-                  className="w-full min-h-[44px] pl-10 pr-3 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] text-sm text-[var(--text-primary)] disabled:opacity-50"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={isLockedOut}
-                className="unj-btn-primary min-h-[44px] px-5 rounded-xl bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold whitespace-nowrap shrink-0 disabled:opacity-50"
-              >
-                {isLockedOut ? `Tunggu ${remainingLockSeconds}d` : 'Masuk'}
-              </button>
-            </div>
-            {(adminFeedback || isLockedOut) && (
-              <p role="alert" className="text-[13px] font-bold text-[var(--text-merah)]">
-                {isLockedOut
-                  ? `Terlalu banyak percobaan salah. Coba lagi dalam ${remainingLockSeconds} detik.`
-                  : adminFeedback}
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 space-y-3 shadow-[var(--shadow-soft)]">
+              <p className="text-[13px] font-semibold text-[var(--text-secondary)]">
+                Masuk dengan akun Google pengelola untuk membuka pengelola Bubble Notes,
+                Kotak Masuk Koma-san, konfigurasi GPS kampus, dan kalibrasi peta di Firestore.
               </p>
+
+              {user && !isAdmin && (
+                <div className="rounded-xl border border-[var(--merah)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[13px] font-bold text-[var(--text-merah)]">
+                  Akun {user.email ?? 'ini'} belum terdaftar sebagai pengelola (admin).
+                </div>
+              )}
+
+              {authError && (
+                <p role="alert" className="text-[13px] font-bold text-[var(--text-merah)]">
+                  {authError}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={authBusy}
+                  onClick={() => {
+                    clearAuthError();
+                    void signIn();
+                  }}
+                  className="unj-btn-primary min-h-[44px] px-5 rounded-full bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold inline-flex items-center gap-2 disabled:opacity-50"
+                >
+                  <ShieldCheck className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
+                  <span>{authBusy ? 'Menghubungkan...' : 'Masuk Admin dengan Google'}</span>
+                </button>
+
+                {user && (
+                  <button
+                    type="button"
+                    disabled={authBusy}
+                    onClick={() => void signOut()}
+                    className="unj-btn min-h-[44px] px-4 rounded-full bg-[var(--bg-surface)] text-[var(--text-primary)] text-[13px] font-bold inline-flex items-center gap-1.5"
+                  >
+                    <LogOut className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
+                    <span>Keluar Akun</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {configuredPin && (
+              <form onSubmit={handleAdminSubmit} className="space-y-3 pt-1">
+                <label
+                  htmlFor="admin-pin-input"
+                  className="block text-[13px] font-semibold text-[var(--text-secondary)]"
+                >
+                  Atau gunakan PIN lokal pengelola (hanya mode perangkat):
+                </label>
+                <div className="flex items-center gap-2 max-w-md">
+                  <div className="relative flex-1">
+                    <Lock
+                      className="w-5 h-5 text-[var(--text-secondary)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                      strokeWidth={2.25}
+                      aria-hidden="true"
+                    />
+                    <input
+                      id="admin-pin-input"
+                      type="password"
+                      disabled={isLockedOut}
+                      value={pinInput}
+                      onChange={(e) => setPinInput(e.target.value)}
+                      placeholder="PIN Admin"
+                      autoComplete="off"
+                      className="w-full min-h-[44px] pl-10 pr-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-sm text-[var(--text-primary)] disabled:opacity-50"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={isLockedOut}
+                    className="unj-btn min-h-[44px] px-5 rounded-full bg-[var(--kuning)] text-[var(--text-on-kuning)] text-[13px] font-bold whitespace-nowrap shrink-0 disabled:opacity-50"
+                  >
+                    {isLockedOut ? `Tunggu ${remainingLockSeconds}d` : 'Masuk PIN'}
+                  </button>
+                </div>
+                {(adminFeedback || isLockedOut) && (
+                  <p role="alert" className="text-[13px] font-bold text-[var(--text-merah)]">
+                    {isLockedOut
+                      ? `Terlalu banyak percobaan salah. Coba lagi dalam ${remainingLockSeconds} detik.`
+                      : adminFeedback}
+                  </p>
+                )}
+              </form>
             )}
-          </form>
+          </div>
         ) : (
           <div className="space-y-4">
             <AdminNotesPanel
@@ -1080,7 +1158,7 @@ export function InfoView({
             {/* Konfigurasi GPS Kampus Admin (konfigurasi/gps) */}
             <form
               onSubmit={handleSaveCampusGpsConfig}
-              className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] p-4 space-y-3"
+              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 space-y-3 shadow-[var(--shadow-soft)]"
             >
               <div className="flex items-center gap-2">
                 <Compass className="w-5 h-5 text-[var(--teal)]" strokeWidth={2.25} aria-hidden="true" />
@@ -1106,7 +1184,7 @@ export function InfoView({
                     onChange={(e) =>
                       setCampusDraft((p) => ({ ...p, centerLat: Number(e.target.value) }))
                     }
-                    className="w-full min-h-[42px] px-3 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] text-[13px] tabular-nums"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[13px] tabular-nums"
                   />
                 </div>
                 <div>
@@ -1120,7 +1198,7 @@ export function InfoView({
                     onChange={(e) =>
                       setCampusDraft((p) => ({ ...p, centerLng: Number(e.target.value) }))
                     }
-                    className="w-full min-h-[42px] px-3 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] text-[13px] tabular-nums"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[13px] tabular-nums"
                   />
                 </div>
                 <div>
@@ -1138,7 +1216,7 @@ export function InfoView({
                         campusRadiusMeters: Number(e.target.value),
                       }))
                     }
-                    className="w-full min-h-[42px] px-3 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] text-[13px] tabular-nums"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[13px] tabular-nums"
                   />
                 </div>
                 <div>
@@ -1156,7 +1234,7 @@ export function InfoView({
                         defaultWeakThresholdMeters: Number(e.target.value),
                       }))
                     }
-                    className="w-full min-h-[42px] px-3 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] text-[13px] tabular-nums"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[13px] tabular-nums"
                   />
                 </div>
                 <div>
@@ -1174,7 +1252,7 @@ export function InfoView({
                         offRouteThresholdMeters: Number(e.target.value),
                       }))
                     }
-                    className="w-full min-h-[42px] px-3 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] text-[13px] tabular-nums"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[13px] tabular-nums"
                   />
                 </div>
                 <div>
@@ -1192,7 +1270,7 @@ export function InfoView({
                         arrivalRadiusMeters: Math.max(15, Number(e.target.value)),
                       }))
                     }
-                    className="w-full min-h-[42px] px-3 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] text-[13px] tabular-nums"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[13px] tabular-nums"
                   />
                 </div>
               </div>
@@ -1206,7 +1284,7 @@ export function InfoView({
               <button
                 type="submit"
                 disabled={savingCampusConfig}
-                className="unj-btn-primary min-h-[44px] px-4 rounded-xl bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold inline-flex items-center gap-2 disabled:opacity-60"
+                className="unj-btn-primary min-h-[44px] px-5 rounded-full bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold inline-flex items-center gap-2 disabled:opacity-60"
               >
                 <Navigation className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                 <span>
@@ -1216,7 +1294,7 @@ export function InfoView({
             </form>
 
             {/* Kalibrasi Titik Peta Nyata */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[var(--bg-canvas)] border-2 border-[var(--border-card)] p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)] p-3.5 shadow-[var(--shadow-soft)]">
               <div>
                 <div className="font-display text-sm font-bold text-[var(--text-primary)]">
                   Kalibrasi Titik Peta Nyata
@@ -1228,7 +1306,7 @@ export function InfoView({
               <button
                 type="button"
                 onClick={() => setCalibrationOpen((prev) => !prev)}
-                className="unj-btn min-h-[42px] px-3.5 rounded-xl bg-[var(--kuning)] text-[var(--text-on-kuning)] text-[13px] font-bold inline-flex items-center gap-1.5"
+                className="unj-btn min-h-[42px] px-4 rounded-full bg-[var(--kuning)] text-[var(--text-on-kuning)] text-[13px] font-bold inline-flex items-center gap-1.5"
               >
                 <MapPin className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                 <span>{calibrationOpen ? 'Tutup Kalibrasi' : 'Kalibrasi Titik'}</span>
@@ -1244,7 +1322,7 @@ export function InfoView({
                   transition={{ duration: 0.2 }}
                   className="overflow-hidden"
                 >
-                  <div className="space-y-3 rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] p-3.5">
+                  <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 shadow-[var(--shadow-soft)]">
                     <div>
                       <label
                         htmlFor="calibration-select"
@@ -1256,7 +1334,7 @@ export function InfoView({
                         id="calibration-select"
                         value={calibrationTarget?.id ?? ''}
                         onChange={(e) => setCalibrationTargetId(e.target.value)}
-                        className="w-full min-h-[44px] px-3 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] text-sm font-semibold text-[var(--text-primary)]"
+                        className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-semibold text-[var(--text-primary)]"
                       >
                         {locations.map((lok) => {
                           const calibrated =
@@ -1304,7 +1382,7 @@ export function InfoView({
                     <button
                       type="button"
                       onClick={handleExportLocationsJson}
-                      className="unj-btn w-full min-h-[44px] px-4 rounded-xl bg-[var(--bg-surface)] text-[var(--text-primary)] text-[13px] font-bold flex items-center justify-center gap-2"
+                      className="unj-btn w-full min-h-[44px] px-4 rounded-full bg-[var(--bg-surface)] text-[var(--text-primary)] text-[13px] font-bold flex items-center justify-center gap-2"
                     >
                       <Download className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                       <span>Ekspor locations.json</span>

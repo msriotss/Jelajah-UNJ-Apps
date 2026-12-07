@@ -145,16 +145,16 @@ export function MapBubbleSpeech({
           onPointerDown={handlePointerDown}
           onPointerUp={handlePointerUp}
           aria-live="polite"
-          className="absolute z-20 rounded-2xl unj-card bg-[var(--bg-surface)] p-3 select-none"
+          className="absolute z-20 rounded-2xl border border-[var(--border-subtle)] shadow-[var(--shadow-floating)] bg-[var(--bg-surface)] p-3.5 select-none"
         >
           {anchor && !showInlineAvatar && (
             <span
               aria-hidden="true"
               style={{ left: `${tailLeftPx}px` }}
-              className={`absolute -translate-x-1/2 w-3.5 h-3.5 rotate-45 bg-[var(--bg-surface)] border-[var(--border-card)] ${
+              className={`absolute -translate-x-1/2 w-3.5 h-3.5 rotate-45 bg-[var(--bg-surface)] border-[var(--border-subtle)] ${
                 tailSide === 'top'
-                  ? '-top-[9px] border-t-2 border-l-2'
-                  : '-bottom-[9px] border-b-2 border-r-2'
+                  ? '-top-[8px] border-t border-l'
+                  : '-bottom-[8px] border-b border-r'
               }`}
             />
           )}
@@ -207,11 +207,11 @@ export function MapBubbleSpeech({
                   exit={{ opacity: 0, x: -8 }}
                   transition={{ duration: 0.16 }}
                   onClick={notes.length > 1 ? handleNext : undefined}
-                  className={`rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-primary)] ${
+                  className={`rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-primary)] ${
                     notes.length > 1 ? 'cursor-pointer' : ''
                   }`}
                 >
-                  <p className="font-hand text-lg leading-snug -rotate-[0.6deg]">
+                  <p className="font-display text-base font-bold leading-snug">
                     {activeNote.teks}
                   </p>
                   <div className="mt-1 flex items-center justify-between gap-2 text-[13px] font-semibold text-[var(--text-secondary)]">
@@ -247,7 +247,7 @@ export function MapBubbleSpeech({
                       type="button"
                       onClick={handlePrev}
                       aria-label="Info sebelumnya"
-                      className="min-w-[34px] min-h-[34px] rounded-xl border-2 border-[var(--border-card)] flex items-center justify-center text-[var(--text-primary)] bg-[var(--bg-canvas)]"
+                      className="min-w-[34px] min-h-[34px] rounded-full border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-primary)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-surface-soft)] transition-colors"
                     >
                       <ChevronLeft className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                     </button>
@@ -258,7 +258,7 @@ export function MapBubbleSpeech({
                       type="button"
                       onClick={handleNext}
                       aria-label="Info berikutnya"
-                      className="min-w-[34px] min-h-[34px] rounded-xl border-2 border-[var(--border-card)] flex items-center justify-center text-[var(--text-primary)] bg-[var(--bg-canvas)]"
+                      className="min-w-[34px] min-h-[34px] rounded-full border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-primary)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-surface-soft)] transition-colors"
                     >
                       <ChevronRight className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                     </button>
@@ -272,7 +272,7 @@ export function MapBubbleSpeech({
                 <button
                   type="button"
                   onClick={() => onOpenDetail(lokasi)}
-                  className="unj-btn-primary min-h-[38px] px-3 rounded-xl bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold whitespace-nowrap"
+                  className="unj-btn-primary min-h-[38px] px-4 rounded-full bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold whitespace-nowrap"
                 >
                   Lihat Detail
                 </button>
@@ -287,7 +287,7 @@ export function MapBubbleSpeech({
                 <button
                   type="button"
                   onClick={() => onOpenKomaSan(lokasi)}
-                  className="unj-btn min-h-[38px] px-3 rounded-xl bg-[var(--bg-canvas)] text-[var(--text-primary)] text-[13px] font-bold inline-flex items-center gap-1.5"
+                  className="unj-btn min-h-[38px] px-3.5 rounded-full bg-[var(--bg-canvas)] text-[var(--text-primary)] text-[13px] font-bold inline-flex items-center gap-1.5"
                 >
                   <KomaSanMailboxIcon
                     className="w-4 h-4 text-[var(--teal)]"
@@ -299,7 +299,7 @@ export function MapBubbleSpeech({
                 <button
                   type="button"
                   onClick={() => onOpenDetail(lokasi)}
-                  className="unj-btn-primary min-h-[38px] px-3 rounded-xl bg-[var(--kuning)] text-[var(--text-on-kuning)] text-[13px] font-bold whitespace-nowrap"
+                  className="unj-btn-primary min-h-[38px] px-4 rounded-full bg-[var(--kuning)] text-[var(--text-on-kuning)] text-[13px] font-bold whitespace-nowrap"
                 >
                   Lihat Detail
                 </button>

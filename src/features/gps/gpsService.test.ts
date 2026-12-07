@@ -165,23 +165,23 @@ test('computeArrivalRadiusMeters dan evaluateArrivalState memakai radius adaptif
 
 test('pasangan warna tokens.css mode terang dan gelap memenuhi kontras teks WCAG AA >= 4.5:1', () => {
   const lightPairs: Array<[string, string, string]> = [
-    ['light text-primary on bg-canvas', '#0b3b3e', '#fffbeb'],
-    ['light text-primary on bg-surface', '#0b3b3e', '#fff4cf'],
-    ['light text-secondary on bg-canvas', '#4b6a6c', '#fffbeb'],
-    ['light text-on-teal on teal', '#fffdf5', '#00646a'],
-    ['light text-on-kuning on kuning', '#0b3b3e', '#ffdb00'],
-    ['light text-on-merah on merah', '#fffdf5', '#d9202f'],
-    ['light text-on-hijau on hijau', '#fffdf5', '#2f7d4f'],
+    ['light text-primary on bg-canvas', '#0a331a', '#faf7ed'],
+    ['light text-primary on bg-surface', '#0a331a', '#fffdf8'],
+    ['light text-secondary on bg-canvas', '#456351', '#faf7ed'],
+    ['light text-on-teal on teal', '#faf7ed', '#134e2b'],
+    ['light text-on-kuning on kuning', '#0a331a', '#f4c842'],
+    ['light text-on-merah on merah', '#fffdf8', '#c92030'],
+    ['light text-on-hijau on hijau', '#fffdf8', '#2e7d4b'],
   ];
 
   const darkPairs: Array<[string, string, string]> = [
-    ['dark text-primary on bg-canvas', '#fff4cf', '#051a1c'],
-    ['dark text-primary on bg-surface', '#fff4cf', '#0b2f32'],
-    ['dark text-secondary on bg-canvas', '#a9c4c2', '#051a1c'],
-    ['dark text-on-teal on teal', '#051a1c', '#3fb6bc'],
-    ['dark text-on-kuning on kuning', '#0b3b3e', '#ffdb00'],
-    ['dark text-merah on bg-surface', '#ff8a93', '#0b2f32'],
-    ['dark text-hijau on bg-surface', '#5bd18c', '#0b2f32'],
+    ['dark text-primary on bg-canvas', '#f7f3e3', '#081c11'],
+    ['dark text-primary on bg-surface', '#f7f3e3', '#0f2b1a'],
+    ['dark text-secondary on bg-canvas', '#b2c9ba', '#081c11'],
+    ['dark text-on-teal on teal', '#081c11', '#4ed182'],
+    ['dark text-on-kuning on kuning', '#0a331a', '#f4c842'],
+    ['dark text-merah on bg-surface', '#ff949e', '#0f2b1a'],
+    ['dark text-hijau on bg-surface', '#6ee79c', '#0f2b1a'],
   ];
 
   for (const [label, fg, bg] of [...lightPairs, ...darkPairs]) {

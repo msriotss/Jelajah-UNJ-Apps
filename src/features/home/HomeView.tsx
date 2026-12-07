@@ -16,6 +16,8 @@ import {
   Landmark,
   Lightbulb,
   Map as MapIcon,
+  MapPin,
+  Navigation,
   Trees,
   Utensils,
 } from 'lucide-react';
@@ -103,15 +105,15 @@ const RECOMMENDATION_SLOTS: {
   layoutClass: string;
 }[] = [
   {
-    id: 'gedung-rektorat',
-    icon: Landmark,
-    iconBadgeClass: 'bg-[var(--teal)] text-[var(--text-on-teal)]',
-    layoutClass: 'min-w-[220px] sm:min-w-0 lg:col-span-4',
-  },
-  {
     id: 'perpustakaan-unj',
     icon: BookOpen,
     iconBadgeClass: 'bg-[var(--kuning)] text-[var(--text-on-kuning)]',
+    layoutClass: 'min-w-[220px] sm:min-w-0 lg:col-span-4',
+  },
+  {
+    id: 'gedung-rektorat',
+    icon: Landmark,
+    iconBadgeClass: 'bg-[var(--teal)] text-[var(--text-on-teal)]',
     layoutClass: 'min-w-[220px] sm:min-w-0 lg:col-span-4',
   },
   {
@@ -123,7 +125,7 @@ const RECOMMENDATION_SLOTS: {
   {
     id: 'plaza-unj',
     icon: Trees,
-    iconBadgeClass: 'bg-[var(--taman)] text-[var(--teal-tua)]',
+    iconBadgeClass: 'bg-[var(--taman)] text-[#0A331A]',
     layoutClass: 'min-w-[220px] sm:min-w-0 lg:col-span-6',
   },
   {
@@ -133,6 +135,14 @@ const RECOMMENDATION_SLOTS: {
     layoutClass: 'min-w-[220px] sm:min-w-0 sm:col-span-2 lg:col-span-6',
   },
 ];
+
+const MINI_MAP_SPOTS = [
+  { id: 'sfd-tower-a-ft', shortLabel: 'FT / SFD', x: 108, y: 62, fill: '#E7B98A' },
+  { id: 'gedung-rektorat', shortLabel: 'Rektorat', x: 192, y: 112, fill: '#F5EFD6' },
+  { id: 'perpustakaan-unj', shortLabel: 'Perpustakaan', x: 266, y: 74, fill: '#DDD2BD' },
+  { id: 'gedung-daksinapati-fip', shortLabel: 'FIP', x: 326, y: 128, fill: '#E3B4B8' },
+  { id: 'gedung-k', shortLabel: 'Gedung K', x: 52, y: 118, fill: '#B8C9D9' },
+] as const;
 
 export function HomeView({
   profile,
@@ -149,12 +159,21 @@ export function HomeView({
   onNavigate,
 }: HomeViewProps) {
   const [dialogueStep, setDialogueStep] = useState(0);
+  const [spotlightId, setSpotlightId] = useState<string>('perpustakaan-unj');
   const companionMeta = COMPANIONS[profile.companion];
   const currentDialogue = DIALOGUE_LINES[dialogueStep % DIALOGUE_LINES.length];
 
   const hasLiveGpsPosition =
     (gps.status === 'active' || gps.status === 'weak' || gps.status === 'simulating') &&
     gps.position !== null;
+
+  const spotlightLokasi = useMemo(
+    () =>
+      locations.find((l) => l.id === spotlightId) ??
+      locations.find((l) => l.id === 'perpustakaan-unj') ??
+      locations[0],
+    [locations, spotlightId],
+  );
 
   const allNotes = useMemo(() => getAllBubbleNotesWithLocation(locations), [locations]);
   const favoriteLocations = useMemo(
@@ -306,66 +325,49 @@ export function HomeView({
 
   const distanceUnit = gps.settings.distanceUnit;
 
-  // Grid ikon kotak 2x3 (6 pintasan utama)
-  const quickMenuTiles: {
+  const heroCategoryChips: {
     id: string;
     label: string;
-    sublabel?: string;
-    icon: typeof Building2;
-    badgeClass: string;
+    icon: ComponentType<{ size?: number; className?: string; strokeWidth?: number }>;
     onClick: () => void;
   }[] = [
     {
       id: 'gedung',
-      label: 'Gedung & Fakultas',
+      label: 'Gedung',
       icon: Building2,
-      badgeClass: 'bg-[var(--teal)] text-[var(--text-on-teal)]',
       onClick: () => onGoToPeta({ query: '', kategori: 'gedung' }),
     },
     {
+      id: 'fakultas',
+      label: 'Fakultas',
+      icon: Landmark,
+      onClick: () => onGoToPeta({ query: 'fakultas', kategori: 'gedung' }),
+    },
+    {
       id: 'kantin',
-      label: 'Kantin & Kafe',
+      label: 'Kantin',
       icon: Coffee,
-      badgeClass: 'bg-[var(--kuning)] text-[var(--text-on-kuning)]',
       onClick: () => onGoToPeta({ query: '', kategori: 'fnb' }),
+    },
+    {
+      id: 'musala',
+      label: 'Musala',
+      icon: MasjidIcon,
+      onClick: () => onGoToPeta({ query: '', kategori: 'semua', noteKategori: 'musala' }),
     },
     {
       id: 'fasilitas',
       label: 'Fasilitas',
       icon: Compass,
-      badgeClass: 'bg-[var(--hijau)] text-[var(--text-on-hijau)]',
       onClick: () => onGoToPeta({ query: '', kategori: 'fasilitas' }),
     },
     {
-      id: 'peta',
-      label: 'Peta',
-      icon: MapIcon,
-      badgeClass: 'bg-[var(--air)] text-[var(--teal-tua)]',
-      onClick: () => onGoToPeta({ query: '', kategori: 'semua' }),
-    },
-    {
       id: 'favorit',
-      label: 'Favorit',
-      sublabel: favoriteLocations.length > 0 ? `${favoriteLocations.length} lokasi` : undefined,
-      icon: Heart,
-      badgeClass: 'bg-[var(--merah)] text-[var(--text-on-merah)]',
+      label: favoriteLocations.length > 0 ? `Favorit (${favoriteLocations.length})` : 'Peta Kampus',
+      icon: favoriteLocations.length > 0 ? Heart : MapIcon,
       onClick: () => {
         if (favoriteLocations.length > 0) {
           onGoToPeta({ lokasiId: favoriteLocations[0].id, kategori: 'semua' });
-        } else {
-          onGoToPeta({ query: '', kategori: 'semua' });
-        }
-      },
-    },
-    {
-      id: 'terakhir',
-      label: 'Terakhir Dicari',
-      sublabel: recentSearches.length > 0 ? recentSearches[0] : undefined,
-      icon: Clock,
-      badgeClass: 'bg-[var(--bg-surface-soft)] text-[var(--text-primary)]',
-      onClick: () => {
-        if (recentSearches.length > 0) {
-          onGoToPeta({ query: recentSearches[0], kategori: 'semua' });
         } else {
           onGoToPeta({ query: '', kategori: 'semua' });
         }
@@ -382,18 +384,18 @@ export function HomeView({
 
   return (
     <div className="space-y-6">
-      {/* Kartu Hero Unggulan dengan Bingkai Jahitan Kuning */}
+      {/* Hero 2-Kolom Modern: Kiri Pencarian & Chip Emas, Kanan Peta Kampus A */}
       <motion.section
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2 }}
-        className="hero-stitched unj-card-lg relative rounded-[24px] overflow-hidden bg-[var(--bg-surface)] p-5 sm:p-7"
+        className="unj-card-lg rounded-[28px] bg-[var(--bg-surface)] p-5 sm:p-8"
       >
-        <div className="relative z-10 space-y-5">
-          <div className="flex items-center justify-between gap-4">
-            {/* Kiri: Status GPS, Sapaan & Gelembung Dialog */}
-            <div className="min-w-0 flex-1 space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+          {/* Kolom Kiri */}
+          <div className="lg:col-span-6 flex flex-col justify-between gap-5">
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -403,7 +405,7 @@ export function HomeView({
                       gps.requestStartGps();
                     }
                   }}
-                  className={`unj-btn min-h-[38px] px-3.5 rounded-xl text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap ${
+                  className={`min-h-[38px] px-3.5 rounded-full text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shadow-[var(--shadow-soft)] transition-all cursor-pointer ${
                     gps.status === 'active'
                       ? 'bg-[var(--hijau)] text-[var(--text-on-hijau)]'
                       : gps.status === 'simulating' ||
@@ -412,7 +414,7 @@ export function HomeView({
                         ? 'bg-[var(--kuning)] text-[var(--text-on-kuning)]'
                         : gps.status === 'lost'
                           ? 'bg-[var(--merah)] text-[var(--text-on-merah)]'
-                          : 'bg-[var(--bg-canvas)] text-[var(--text-primary)]'
+                          : 'border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]'
                   }`}
                 >
                   <Crosshair className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
@@ -430,142 +432,248 @@ export function HomeView({
                               : 'Lokasi Saya'}
                   </span>
                 </button>
+
+                {recentSearches.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onGoToPeta({ query: recentSearches[0], kategori: 'semua' })}
+                    className="min-h-[38px] px-3.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[13px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 max-w-[200px] shadow-[var(--shadow-soft)] transition-colors"
+                  >
+                    <Clock className="w-3.5 h-3.5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
+                    <span className="truncate">{recentSearches[0]}</span>
+                  </button>
+                )}
               </div>
 
               <div>
-                <h1 className="hand-drawn-wobble font-display text-3xl sm:text-4xl font-bold text-[var(--text-primary)] leading-tight">
-                  Halo, Mau ke Mana?
+                <h1 className="font-display text-3xl sm:text-4xl lg:text-[44px] font-extrabold text-[var(--text-primary)] leading-[1.08] tracking-tight">
+                  Jelajah Kampus UNJ!
                 </h1>
-                <p className="text-sm sm:text-base font-semibold text-[var(--text-secondary)] mt-0.5">
-                  Panduan Kampus A Universitas Negeri Jakarta
+                <p className="text-sm sm:text-[15px] font-medium text-[var(--text-secondary)] mt-2.5 max-w-md leading-relaxed">
+                  Eksplorasi setiap sudut Kampus A Universitas Negeri Jakarta dengan mudah &amp; seru.
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setDialogueStep((prev) => prev + 1)}
-                  className="unj-btn rounded-2xl bg-[var(--bg-canvas)] px-3.5 py-2 text-left"
-                >
-                  <span className="text-[13px] font-bold text-[var(--teal)] mr-1.5">
-                    {companionMeta.nama}:
-                  </span>
-                  <span className="font-hand text-base text-[var(--text-primary)] inline-block -rotate-[0.6deg]">
-                    “{currentDialogue.line(companionMeta.nama)}”
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onNavigate('karakter')}
-                  className="min-h-[38px] px-2 text-[13px] font-bold text-[var(--teal)] hover:underline whitespace-nowrap"
-                >
-                  Ganti gaya →
-                </button>
-              </div>
-            </div>
-
-            {/* Kanan: Pendamping Interaktif */}
-            <div className="shrink-0 flex flex-col items-center">
-              <CompanionAvatar
+              <SearchBar
+                value={searchQuery}
+                onChange={onSearchQueryChange}
+                locations={locations}
                 companion={profile.companion}
                 outfit={profile.outfit}
                 accentColor={profile.accentColor}
-                almetPreset={profile.almetPreset}
-                almetOpenMode={profile.almetOpenMode}
-                hasLanyard={profile.hasLanyard}
-                expression={currentDialogue.exp}
-                pose={currentDialogue.pose}
-                showBackdrop={false}
-                interactive
-                handDrawn
-                onInteract={() => setDialogueStep((prev) => prev + 1)}
-                size={122}
-                alt={`Ketuk ${companionMeta.nama} untuk menyapa`}
-                className="sm:w-[138px] sm:h-[138px]"
+                recentSearches={recentSearches}
+                favorites={favoriteLocations}
+                onSelectLokasi={(lokasi, savedTerm) => {
+                  if (savedTerm) {
+                    onRecordRecentSearch(savedTerm);
+                  }
+                  onGoToPeta({ lokasiId: lokasi.id, kategori: 'semua' });
+                }}
+                onSelectRecentTerm={(term) => {
+                  onSearchQueryChange(term);
+                }}
+                onOpenKomaSanSuggestion={onOpenKomaSanSuggestion}
+                onSubmitQuery={(q) => {
+                  if (q) onRecordRecentSearch(q);
+                  onGoToPeta({ query: q, kategori: 'semua' });
+                }}
+                integratedSubmit
+                placeholder="Cari gedung, fakultas, atau fasilitas..."
               />
+
+              <div className="flex flex-wrap gap-2" aria-label="Menu cepat Jelajah UNJ">
+                {heroCategoryChips.map((chip) => {
+                  const Icon = chip.icon;
+                  return (
+                    <motion.button
+                      key={chip.id}
+                      type="button"
+                      whileTap={{ scale: 0.96 }}
+                      onClick={chip.onClick}
+                      className="min-h-[40px] px-4 rounded-full bg-[var(--kuning)] text-[#0A331A] text-[13px] font-bold shadow-[var(--shadow-soft)] hover:brightness-95 transition-all inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                    >
+                      <Icon className="w-4 h-4 shrink-0" strokeWidth={2.25} aria-hidden="true" />
+                      <span>{chip.label}</span>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Baris Pendamping Interaktif */}
+            <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <CompanionAvatar
+                  companion={profile.companion}
+                  outfit={profile.outfit}
+                  accentColor={profile.accentColor}
+                  almetPreset={profile.almetPreset}
+                  almetOpenMode={profile.almetOpenMode}
+                  hasLanyard={profile.hasLanyard}
+                  expression={currentDialogue.exp}
+                  pose={currentDialogue.pose}
+                  showBackdrop
+                  interactive
+                  onInteract={() => setDialogueStep((prev) => prev + 1)}
+                  size={60}
+                  alt={`Ketuk ${companionMeta.nama} untuk menyapa`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setDialogueStep((prev) => prev + 1)}
+                  className="text-left min-w-0 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 shadow-[var(--shadow-soft)] hover:bg-[var(--bg-surface-soft)] transition-colors"
+                >
+                  <span className="text-[12px] font-bold text-[var(--teal)] block">
+                    {companionMeta.nama} menyapa:
+                  </span>
+                  <span className="text-[14px] font-medium text-[var(--text-primary)] block leading-snug">
+                    “{currentDialogue.line(companionMeta.nama)}”
+                  </span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('karakter')}
+                className="min-h-[40px] px-4 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[13px] font-bold text-[var(--teal)] hover:bg-[var(--bg-surface-soft)] shadow-[var(--shadow-soft)] whitespace-nowrap shrink-0 transition-colors"
+              >
+                Ganti gaya
+              </button>
             </div>
           </div>
 
-          <SearchBar
-            value={searchQuery}
-            onChange={onSearchQueryChange}
-            locations={locations}
-            companion={profile.companion}
-            outfit={profile.outfit}
-            accentColor={profile.accentColor}
-            recentSearches={recentSearches}
-            favorites={favoriteLocations}
-            onSelectLokasi={(lokasi, savedTerm) => {
-              if (savedTerm) {
-                onRecordRecentSearch(savedTerm);
-              }
-              onGoToPeta({ lokasiId: lokasi.id, kategori: 'semua' });
-            }}
-            onSelectRecentTerm={(term) => {
-              onSearchQueryChange(term);
-            }}
-            onOpenKomaSanSuggestion={onOpenKomaSanSuggestion}
-            onSubmitQuery={(q) => {
-              if (q) onRecordRecentSearch(q);
-              onGoToPeta({ query: q, kategori: 'semua' });
-            }}
-            integratedSubmit
-            placeholder="Cari gedung, fasilitas, atau lokasi..."
-          />
+          {/* Kolom Kanan: Kartu Pratinjau Peta Mini Kampus A */}
+          <div className="lg:col-span-6 flex flex-col">
+            <div className="relative flex-1 min-h-[300px] rounded-[24px] border border-[var(--border-subtle)] bg-[var(--sage)] p-4 sm:p-5 flex flex-col justify-between overflow-hidden shadow-[var(--shadow-soft)]">
+              <div className="relative z-10 flex items-center justify-between gap-2">
+                <h2 className="font-display text-base sm:text-lg font-bold text-[var(--text-primary)] tracking-tight">
+                  Universitas Negeri Jakarta (UNJ)
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => onGoToPeta({ query: '', kategori: 'semua' })}
+                  className="min-h-[36px] px-3.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 text-[13px] font-bold text-[var(--text-primary)] hover:bg-[var(--kuning)] hover:text-[#0A331A] shadow-[var(--shadow-soft)] transition-colors whitespace-nowrap shrink-0"
+                >
+                  Buka Peta Penuh
+                </button>
+              </div>
+
+              <svg
+                viewBox="0 0 400 185"
+                role="img"
+                aria-label="Ilustrasi peta ringkas Kampus A UNJ"
+                className="w-full h-44 sm:h-48 my-1 select-none"
+              >
+                <path
+                  d="M28 148 Q120 98 205 128 T378 88"
+                  fill="none"
+                  stroke="#FAF7ED"
+                  strokeWidth="16"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M145 32 Q165 102 224 166"
+                  fill="none"
+                  stroke="#FAF7ED"
+                  strokeWidth="12"
+                  strokeLinecap="round"
+                />
+                <circle cx="48" cy="48" r="14" fill="#79B87E" stroke="rgba(10,51,26,0.22)" strokeWidth="1.5" />
+                <circle cx="352" cy="42" r="15" fill="#79B87E" stroke="rgba(10,51,26,0.22)" strokeWidth="1.5" />
+                <circle cx="155" cy="154" r="11" fill="#79B87E" stroke="rgba(10,51,26,0.22)" strokeWidth="1.5" />
+                <circle cx="294" cy="152" r="12" fill="#79B87E" stroke="rgba(10,51,26,0.22)" strokeWidth="1.5" />
+
+                {MINI_MAP_SPOTS.map((spot) => {
+                  const isSpotActive = spotlightLokasi?.id === spot.id;
+                  return (
+                    <g
+                      key={spot.id}
+                      onClick={() => setSpotlightId(spot.id)}
+                      className="cursor-pointer"
+                    >
+                      <polygon
+                        points={`${spot.x - 30},${spot.y + 10} ${spot.x},${spot.y - 10} ${spot.x + 30},${spot.y + 10} ${spot.x},${spot.y + 28}`}
+                        fill={spot.fill}
+                        stroke={isSpotActive ? '#134E2B' : 'rgba(10,51,26,0.28)'}
+                        strokeWidth={isSpotActive ? '2.2' : '1.4'}
+                        strokeLinejoin="round"
+                      />
+                      <rect
+                        x={spot.x - 25}
+                        y={spot.y - 26}
+                        width="50"
+                        height="17"
+                        rx="8.5"
+                        fill={isSpotActive ? '#134E2B' : '#FFFDF8'}
+                        stroke="rgba(10,51,26,0.16)"
+                        strokeWidth="1"
+                      />
+                      <text
+                        x={spot.x}
+                        y={spot.y - 14.5}
+                        textAnchor="middle"
+                        fill={isSpotActive ? '#F4C842' : '#0A331A'}
+                        fontSize="8.5"
+                        fontWeight="700"
+                        fontFamily="Outfit, Plus Jakarta Sans, sans-serif"
+                      >
+                        {spot.shortLabel}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+
+              {spotlightLokasi && (
+                <div className="relative z-10 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md p-3.5 shadow-[var(--shadow-card)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-11 h-11 rounded-2xl bg-[var(--kuning)] text-[#0A331A] shadow-[var(--shadow-soft)] flex items-center justify-center shrink-0">
+                      <MapPin className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="font-display text-sm sm:text-base font-bold text-[var(--text-primary)] truncate">
+                        {spotlightLokasi.nama}
+                      </div>
+                      <div className="text-[13px] font-medium text-[var(--text-secondary)] truncate">
+                        {ZONA_LABELS[spotlightLokasi.zona]}
+                        {spotlightLokasi.bubbleNotes.length > 0
+                          ? ` · ${spotlightLokasi.bubbleNotes.length} info fasilitas`
+                          : ''}
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onGoToPeta({ lokasiId: spotlightLokasi.id, kategori: 'semua' })}
+                    className="unj-btn-primary min-h-[42px] px-5 rounded-full bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                  >
+                    <Navigation className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
+                    <span>Rute ke Sini</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
 
         {gps.errorMessage && (
-          <div className="relative z-10 mt-3 rounded-2xl border-2 border-[var(--border-card)] bg-[var(--kuning)] px-3.5 py-2 text-[13px] font-bold text-[var(--text-on-kuning)]">
+          <div className="mt-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--kuning)] px-4 py-2.5 text-[13px] font-bold text-[var(--text-on-kuning)] shadow-[var(--shadow-soft)]">
             {gps.errorMessage}
           </div>
         )}
       </motion.section>
 
-      {/* Grid Pintasan Ikon Kotak 2x3 */}
-      <section aria-label="Menu cepat Jelajah UNJ">
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {quickMenuTiles.map((tile) => {
-            const Icon = tile.icon;
-            return (
-              <motion.button
-                key={tile.id}
-                type="button"
-                whileTap={{ scale: 0.98 }}
-                onClick={tile.onClick}
-                className="unj-btn min-h-[104px] rounded-2xl bg-[var(--bg-surface)] p-3.5 flex flex-col items-center justify-center gap-2 text-center"
-              >
-                <span
-                  className={`w-11 h-11 rounded-xl border-2 border-[var(--border-card)] flex items-center justify-center shrink-0 ${tile.badgeClass}`}
-                >
-                  <Icon className="w-6 h-6" strokeWidth={2.25} aria-hidden="true" />
-                </span>
-                <div className="min-w-0 max-w-full">
-                  <span className="text-[13px] font-bold text-[var(--text-primary)] leading-tight block truncate">
-                    {tile.label}
-                  </span>
-                  {tile.sublabel && (
-                    <span className="text-[13px] text-[var(--text-secondary)] block truncate">
-                      {tile.sublabel}
-                    </span>
-                  )}
-                </div>
-              </motion.button>
-            );
-          })}
-        </div>
-      </section>
-
       {/* Kartu Horizontal "Lagi Laper?" */}
-      <section className="unj-card rounded-3xl bg-[var(--bg-surface-soft)] p-4 sm:p-5 space-y-3">
+      <section className="unj-card rounded-3xl bg-[var(--bg-surface-soft)] p-5 space-y-3.5">
         <button
           type="button"
           onClick={() => onGoToPeta({ query: '', kategori: 'fnb', sortNearest: true })}
-          className="w-full text-left flex items-center justify-between gap-3"
+          className="w-full text-left flex items-center justify-between gap-3 cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-xl border-2 border-[var(--border-card)] bg-[var(--kuning)] text-[var(--text-on-kuning)] flex items-center justify-center shrink-0">
-              <Utensils className="w-6 h-6" strokeWidth={2.25} aria-hidden="true" />
+            <div className="w-11 h-11 rounded-2xl bg-[var(--kuning)] text-[#0A331A] shadow-[var(--shadow-soft)] flex items-center justify-center shrink-0">
+              <Utensils className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
@@ -580,7 +688,7 @@ export function HomeView({
               </p>
             </div>
           </div>
-          <span className="w-10 h-10 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] text-[var(--teal)] flex items-center justify-center shrink-0">
+          <span className="w-10 h-10 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--teal)] shadow-[var(--shadow-soft)] flex items-center justify-center shrink-0">
             <ArrowRight className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
           </span>
         </button>
@@ -591,11 +699,11 @@ export function HomeView({
               key={lok.id}
               type="button"
               onClick={() => onGoToPeta({ lokasiId: lok.id, kategori: 'fnb', sortNearest: true })}
-              className="unj-btn min-h-[40px] px-3.5 rounded-xl bg-[var(--bg-surface)] text-[13px] font-bold text-[var(--text-primary)] whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
+              className="unj-btn min-h-[40px] px-4 rounded-full bg-[var(--bg-surface)] text-[13px] font-semibold text-[var(--text-primary)] whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
             >
               <span>{lok.nama}</span>
               {distanceMeters !== null && (
-                <span className="text-[var(--teal)] tabular-nums">
+                <span className="text-[var(--teal)] font-bold tabular-nums">
                   · {formatDistanceId(distanceMeters, distanceUnit)}
                 </span>
               )}
@@ -609,10 +717,10 @@ export function HomeView({
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-              Rekomendasi
+              Rekomendasi Lokasi
             </h2>
-            <p className="text-[13px] font-semibold text-[var(--text-secondary)]">
-              Lokasi pilihan di Kampus A Rawamangun
+            <p className="text-[13px] font-medium text-[var(--text-secondary)]">
+              Gedung populer dan fasilitas utama Kampus A Rawamangun
             </p>
           </div>
           <button
@@ -635,15 +743,15 @@ export function HomeView({
                 type="button"
                 whileTap={{ scale: 0.98 }}
                 onClick={() => onGoToPeta({ lokasiId: lok.id, kategori: 'semua' })}
-                className={`unj-btn p-4 rounded-3xl bg-[var(--bg-surface)] text-left flex flex-col justify-between gap-4 shrink-0 ${layoutClass}`}
+                className={`unj-btn p-4 sm:p-5 rounded-3xl bg-[var(--bg-surface)] text-left flex flex-col justify-between gap-4 shrink-0 ${layoutClass}`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <span
-                    className={`w-11 h-11 rounded-xl border-2 border-[var(--border-card)] flex items-center justify-center shrink-0 ${iconBadgeClass}`}
+                    className={`w-11 h-11 rounded-2xl shadow-[var(--shadow-soft)] flex items-center justify-center shrink-0 ${iconBadgeClass}`}
                   >
-                    <Icon className="w-6 h-6" strokeWidth={2.25} aria-hidden="true" />
+                    <Icon className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
                   </span>
-                  <span className="text-[13px] font-bold text-[var(--text-secondary)]">
+                  <span className="text-[12px] font-semibold text-[var(--text-secondary)] bg-[var(--bg-canvas)] px-2.5 py-1 rounded-full border border-[var(--border-subtle)]">
                     {ZONA_LABELS[lok.zona]}
                   </span>
                 </div>
@@ -653,7 +761,7 @@ export function HomeView({
                     <div className="font-display text-sm sm:text-base font-bold text-[var(--text-primary)] leading-snug">
                       {lok.nama}
                     </div>
-                    <div className="text-[13px] font-semibold text-[var(--text-secondary)] truncate mt-0.5">
+                    <div className="text-[13px] font-medium text-[var(--text-secondary)] truncate mt-0.5">
                       {KATEGORI_BADGE[lok.kategori]}
                       {lok.bubbleNotes.length > 0
                         ? ` · ${lok.bubbleNotes.length} info fasilitas`
@@ -662,9 +770,9 @@ export function HomeView({
                   </div>
                   <span
                     aria-hidden="true"
-                    className="w-9 h-9 rounded-xl border-2 border-[var(--border-card)] bg-[var(--teal)] text-[var(--text-on-teal)] flex items-center justify-center shrink-0"
+                    className="w-9 h-9 rounded-full bg-[var(--teal)] text-[var(--text-on-teal)] shadow-[var(--shadow-soft)] flex items-center justify-center shrink-0"
                   >
-                    <ArrowRight className="w-5 h-5" strokeWidth={2.25} />
+                    <ArrowRight className="w-4 h-4" strokeWidth={2.25} />
                   </span>
                 </div>
               </motion.button>
@@ -673,20 +781,20 @@ export function HomeView({
         </div>
       </section>
 
-      {/* Grid 2 Kolom Bawah: Fasilitas Dalam Gedung + Tips & Koma-san */}
+      {/* Grid 2 Kolom Bawah */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-6 space-y-5">
           {/* Pencarian Fasilitas Cepat */}
           <section
             aria-label="Cari fasilitas cepat"
-            className="unj-card rounded-3xl bg-[var(--bg-surface)] p-4 sm:p-5 space-y-3"
+            className="unj-card rounded-3xl bg-[var(--bg-surface)] p-5 space-y-3.5"
           >
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
                 Cari Fasilitas di Dalam Gedung
               </h2>
-              <span className="text-[13px] font-semibold text-[var(--text-secondary)]">
-                Dari Bubble Notes
+              <span className="text-[12px] font-semibold text-[var(--text-secondary)] bg-[var(--bg-canvas)] px-2.5 py-0.5 rounded-full border border-[var(--border-subtle)]">
+                Bubble Notes
               </span>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -704,15 +812,15 @@ export function HomeView({
                         noteKategori: chip.id,
                       })
                     }
-                    className="unj-btn min-h-[44px] px-4 rounded-xl bg-[var(--bg-canvas)] text-[13px] font-bold text-[var(--text-primary)] inline-flex items-center gap-2 whitespace-nowrap"
+                    className="unj-btn min-h-[44px] px-4 rounded-full bg-[var(--bg-canvas)] text-[13px] font-bold text-[var(--text-primary)] inline-flex items-center gap-2 whitespace-nowrap"
                   >
                     <Icon
-                      className="w-5 h-5 text-[var(--teal)]"
+                      className="w-4 h-4 text-[var(--teal)]"
                       strokeWidth={2.25}
                       aria-hidden="true"
                     />
                     <span>{chip.label}</span>
-                    <span className="text-[13px] font-bold text-[var(--text-secondary)] tabular-nums">
+                    <span className="text-[13px] font-semibold text-[var(--text-secondary)] tabular-nums">
                       ({count})
                     </span>
                   </button>
@@ -722,7 +830,7 @@ export function HomeView({
           </section>
 
           {/* Kartu Kotak Saran Koma-san */}
-          <section className="unj-card rounded-3xl bg-[var(--bg-surface)] p-5 flex items-center justify-between gap-3">
+          <section className="unj-card rounded-3xl bg-[var(--bg-surface)] p-5 flex items-center justify-between gap-4">
             <div className="space-y-2.5 min-w-0">
               <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
                 Ada Saran atau Info Keliru?
@@ -734,14 +842,14 @@ export function HomeView({
               <button
                 type="button"
                 onClick={() => onNavigate('koma-san')}
-                className="unj-btn min-h-[44px] px-4 rounded-xl bg-[var(--kuning)] text-[var(--text-on-kuning)] text-[13px] font-bold inline-flex items-center gap-2"
+                className="unj-btn min-h-[42px] px-4 rounded-full bg-[var(--kuning)] text-[#0A331A] text-[13px] font-bold inline-flex items-center gap-2"
               >
                 <KomaSanMailboxIcon className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
                 <span>Buka Kotak Koma-san</span>
               </button>
             </div>
             <div className="shrink-0">
-              <KomaSanMascot size={78} interactive handDrawn />
+              <KomaSanMascot size={78} interactive />
             </div>
           </section>
         </div>
@@ -751,18 +859,18 @@ export function HomeView({
           {randomTip ? (
             <section
               aria-label="Tips Hari Ini"
-              className="unj-card rounded-3xl bg-[var(--bg-surface)] p-5 space-y-3"
+              className="unj-card rounded-3xl bg-[var(--bg-surface)] p-5 space-y-3.5"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-9 h-9 rounded-xl border-2 border-[var(--border-card)] bg-[var(--kuning)] text-[var(--text-on-kuning)] flex items-center justify-center">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-9 h-9 rounded-xl bg-[var(--kuning)] text-[#0A331A] shadow-[var(--shadow-soft)] flex items-center justify-center">
                     <Lightbulb className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
                   </span>
                   <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
                     Tips Hari Ini
                   </h2>
                 </div>
-                <span className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <span className="text-[12px] font-semibold text-[var(--text-secondary)] bg-[var(--bg-canvas)] px-2.5 py-0.5 rounded-full border border-[var(--border-subtle)]">
                   Bubble Notes
                 </span>
               </div>
@@ -771,17 +879,17 @@ export function HomeView({
                 const catMeta = BUBBLE_CATEGORY_META[randomTip.note.kategori];
                 const CatIcon = catMeta.icon;
                 return (
-                  <div className="space-y-2.5 rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] p-4">
+                  <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
                     <div className="flex items-center justify-between gap-2 text-[13px] font-bold">
                       <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)]">
                         <CatIcon
-                          className="w-5 h-5 text-[var(--teal)]"
+                          className="w-4 h-4 text-[var(--teal)]"
                           strokeWidth={2.25}
                           aria-hidden="true"
                         />
                         <span>{catMeta.label}</span>
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[13px] text-[var(--text-secondary)]">
+                      <span className="inline-flex items-center gap-1 text-[13px] font-medium text-[var(--text-secondary)]">
                         {randomTip.note.diverifikasi ? (
                           <>
                             <CheckCircle2
@@ -804,7 +912,7 @@ export function HomeView({
                       </span>
                     </div>
 
-                    <p className="font-hand text-xl text-[var(--text-primary)] leading-snug -rotate-[0.6deg]">
+                    <p className="font-display text-lg font-bold text-[var(--text-primary)] leading-snug">
                       “{randomTip.note.teks}”
                     </p>
 
@@ -820,7 +928,7 @@ export function HomeView({
                     <button
                       type="button"
                       onClick={() => onGoToPeta({ lokasiId: randomTip.lokasi.id })}
-                      className="unj-btn-primary w-full min-h-[44px] px-4 rounded-2xl bg-[var(--teal)] text-[var(--text-on-teal)] text-sm font-bold"
+                      className="unj-btn-primary w-full min-h-[44px] px-4 rounded-full bg-[var(--teal)] text-[var(--text-on-teal)] text-sm font-bold"
                     >
                       Lihat lokasi di Peta
                     </button>
@@ -843,7 +951,7 @@ export function HomeView({
               <button
                 type="button"
                 onClick={() => onNavigate('koma-san')}
-                className="unj-btn-primary inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-2xl bg-[var(--kuning)] text-[var(--text-on-kuning)] text-sm font-bold"
+                className="unj-btn-primary inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-full bg-[var(--kuning)] text-[#0A331A] text-sm font-bold"
               >
                 <KomaSanMailboxIcon className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
                 <span>Kirim ke Koma-san</span>

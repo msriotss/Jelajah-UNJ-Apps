@@ -9,11 +9,11 @@ interface KomaSanMascotProps {
   className?: string;
 }
 
-const INK = '#0B3B3E';
-const TEAL = '#00646A';
-const KUNING = '#FFDB00';
-const MERAH = '#D9202F';
-const KREM = '#FFF4CF';
+const INK = '#0A331A';
+const TEAL = '#134E2B';
+const KUNING = '#F4C842';
+const MERAH = '#C92030';
+const KREM = '#F5EFD6';
 const PIPI = '#F4A7A0';
 
 export function KomaSanMascot({
@@ -33,9 +33,7 @@ export function KomaSanMascot({
       fill="none"
       role="img"
       aria-label="Maskot kotak pos Koma-san Jelajah UNJ"
-      className={`shrink-0 select-none ${waving ? 'chibi-idle-breathe' : ''} ${
-        handDrawn ? 'hand-drawn-wobble' : ''
-      } ${className}`}
+      className={`shrink-0 select-none ${waving ? 'chibi-idle-breathe' : ''} ${className}`}
     >
       {/* Bayangan tanah datar */}
       <ellipse cx="60" cy="109" rx="34" ry="5" fill={INK} opacity="0.15" />
@@ -164,7 +162,7 @@ export function KomaSanMascot({
             animate={{ opacity: [0, 1, 0], y: -22 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.65 }}
-            className="pointer-events-none font-hand absolute -top-2 right-0 text-[13px] font-bold text-[var(--text-primary)] bg-[var(--kuning)] border-2 border-[var(--border-card)] rounded-lg px-1.5"
+            className="pointer-events-none font-display absolute -top-2 right-0 text-[12px] font-bold text-[#0A331A] bg-[var(--kuning)] border border-[var(--border-subtle)] rounded-full px-2.5 py-0.5 shadow-[var(--shadow-soft)]"
           >
             Halo!
           </motion.span>

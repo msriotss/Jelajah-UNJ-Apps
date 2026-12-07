@@ -4,13 +4,13 @@ import type { AlmetPresetId } from '../../types';
  * Pusat pengaturan warna jas almamater UNJ agar mudah disesuaikan
  * bila ada pembaruan warna resmi kampus.
  */
-export const ALMET_UTAMA = '#00646A';
-export const ALMET_KERAH = '#FFDB00';
-export const ALMET_LIST = '#0B3B3E';
+export const ALMET_UTAMA = '#134E2B';
+export const ALMET_KERAH = '#F4C842';
+export const ALMET_LIST = '#0A331A';
 
-export const AVATAR_INK = '#0B3B3E';
+export const AVATAR_INK = '#0A331A';
 export const CHEEK_FILL = '#F4A7A0';
-export const TSHIRT_INNER = '#FFF4CF';
+export const TSHIRT_INNER = '#FFFDF8';
 
 export interface AlmetPresetMeta {
   id: AlmetPresetId;
@@ -25,7 +25,7 @@ export interface AlmetPresetMeta {
 export const ALMET_PRESETS: Record<AlmetPresetId, AlmetPresetMeta> = {
   teal: {
     id: 'teal',
-    label: 'Teal',
+    label: 'Hijau UNJ',
     utama: ALMET_UTAMA,
     kerah: ALMET_UTAMA,
     list: ALMET_LIST,
@@ -43,7 +43,7 @@ export const ALMET_PRESETS: Record<AlmetPresetId, AlmetPresetMeta> = {
   },
   'teal-kuning': {
     id: 'teal-kuning',
-    label: 'Teal dan Kuning',
+    label: 'Hijau & Kuning',
     utama: ALMET_UTAMA,
     kerah: ALMET_KERAH,
     list: ALMET_LIST,

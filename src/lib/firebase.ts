@@ -1,17 +1,31 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import {
+  GoogleAuthProvider,
+  getAuth,
+  signInWithPopup,
+  signOut,
+  type Auth,
+  type User,
+} from 'firebase/auth';
+import {
   addDoc,
   collection,
   deleteDoc,
   doc,
+  getDoc,
+  getDocFromServer,
   getDocs,
   getFirestore,
+  limit,
   orderBy,
   query,
+  serverTimestamp,
   setDoc,
   updateDoc,
+  where,
   type Firestore,
 } from 'firebase/firestore';
+import firebaseConfig from '../../firebase-applet-config.json';
 import type {
   BubbleNote,
   BubbleNoteKategori,
@@ -38,60 +52,163 @@ import {
   writeLocalWalkGraph,
 } from './storage';
 
-interface FirebaseEnvConfig {
-  apiKey: string;
-  authDomain: string;
-  projectId: string;
-  storageBucket: string;
-  messagingSenderId: string;
-  appId: string;
+export const BOOTSTRAPPED_ADMIN_EMAIL = 'satriogame12@gmail.com';
+const VALID_DOC_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
 }
 
-function getFirebaseEnvConfig(): FirebaseEnvConfig | null {
-  const apiKey = import.meta.env.VITE_FIREBASE_API_KEY?.trim() ?? '';
-  const authDomain = import.meta.env.VITE_FIREBASE_AUTH_DOMAIN?.trim() ?? '';
-  const projectId = import.meta.env.VITE_FIREBASE_PROJECT_ID?.trim() ?? '';
-  const storageBucket = import.meta.env.VITE_FIREBASE_STORAGE_BUCKET?.trim() ?? '';
-  const messagingSenderId = import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID?.trim() ?? '';
-  const appId = import.meta.env.VITE_FIREBASE_APP_ID?.trim() ?? '';
-
-  if (!apiKey || !projectId || !appId) {
-    return null;
-  }
-
-  return {
-    apiKey,
-    authDomain,
-    projectId,
-    storageBucket,
-    messagingSenderId,
-    appId,
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
   };
 }
 
 export function isFirebaseConfigured(): boolean {
-  return getFirebaseEnvConfig() !== null;
+  return Boolean(
+    firebaseConfig?.apiKey &&
+      firebaseConfig?.projectId &&
+      firebaseConfig?.appId &&
+      firebaseConfig?.firestoreDatabaseId,
+  );
 }
 
-let cachedApp: FirebaseApp | null = null;
-let cachedDb: Firestore | null = null;
+const app: FirebaseApp =
+  getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
+export const db: Firestore = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const auth: Auth = getAuth(app);
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+export function getFirebaseProjectInfo(): {
+  projectId: string;
+  databaseId: string;
+} {
+  return {
+    projectId: firebaseConfig.projectId,
+    databaseId: firebaseConfig.firestoreDatabaseId,
+  };
+}
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null,
+): never {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid,
+      email: auth.currentUser?.email,
+      emailVerified: auth.currentUser?.emailVerified,
+      isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId,
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) || [],
+    },
+    operationType,
+    path,
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+let connectionTested = false;
+export async function testConnection(): Promise<void> {
+  if (connectionTested) return;
+  connectionTested = true;
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Please check your Firebase configuration.');
+    }
+  }
+}
+
+if (typeof window !== 'undefined') {
+  void testConnection();
+}
+
+export async function signInWithGoogle(): Promise<User> {
+  const credential = await signInWithPopup(auth, googleProvider);
+  return credential.user;
+}
+
+export async function signOutFirebase(): Promise<void> {
+  await signOut(auth);
+}
+
+export async function checkIsUserAdmin(user: User | null): Promise<boolean> {
+  if (!user || !user.emailVerified) {
+    return false;
+  }
+  if (user.email === BOOTSTRAPPED_ADMIN_EMAIL) {
+    return true;
+  }
+  const path = `admins/${user.uid}`;
+  try {
+    const snap = await getDoc(doc(db, 'admins', user.uid));
+    return snap.exists();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
 
 export function getFirestoreInstance(): Firestore | null {
-  const config = getFirebaseEnvConfig();
-  if (!config) {
-    return null;
+  return isFirebaseConfigured() ? db : null;
+}
+
+function toIsoTimestamp(value: unknown): string {
+  if (
+    value &&
+    typeof value === 'object' &&
+    'toDate' in value &&
+    typeof (value as { toDate: () => Date }).toDate === 'function'
+  ) {
+    return (value as { toDate: () => Date }).toDate().toISOString();
   }
-  try {
-    if (!cachedApp) {
-      cachedApp = getApps().length > 0 ? getApps()[0] : initializeApp(config);
-    }
-    if (!cachedDb) {
-      cachedDb = getFirestore(cachedApp);
-    }
-    return cachedDb;
-  } catch {
-    return null;
+  if (typeof value === 'string' && value.trim()) {
+    return value;
   }
+  return new Date().toISOString();
+}
+
+function clampOptionalId(id: string | null | undefined): string | null {
+  if (typeof id !== 'string') return null;
+  const trimmed = id.trim();
+  if (!trimmed || !VALID_DOC_ID_REGEX.test(trimmed)) return null;
+  return trimmed;
+}
+
+function clampOptionalStr(val: string | null | undefined, maxLen: number): string | null {
+  if (typeof val !== 'string') return null;
+  const trimmed = val.trim().slice(0, maxLen);
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function isOnlineBrowser(): boolean {
+  return typeof navigator === 'undefined' ? true : navigator.onLine;
 }
 
 export type SubmitKomaSanInput = Omit<
@@ -100,44 +217,66 @@ export type SubmitKomaSanInput = Omit<
 >;
 
 export async function submitKomaSanEntry(input: SubmitKomaSanInput): Promise<KomaSanEntry> {
-  const createdAt = new Date().toISOString();
-  const payload = {
-    nama: input.anonim ? null : input.nama,
-    kontak: input.anonim ? null : input.kontak,
-    anonim: input.anonim,
+  const nowIso = new Date().toISOString();
+  const cleanPesan = input.pesan.trim().slice(0, 500);
+  const cleanNama = input.anonim ? null : clampOptionalStr(input.nama, 60);
+  const cleanKontak = input.anonim ? null : clampOptionalStr(input.kontak, 80);
+  const cleanLokasiId = clampOptionalId(input.lokasiId);
+  const cleanLokasiTerkait = clampOptionalStr(input.lokasiTerkait, 120);
+  const cleanCatatanId = clampOptionalId(input.catatanId);
+
+  const localBase = {
+    nama: cleanNama,
+    kontak: cleanKontak,
+    anonim: Boolean(input.anonim),
     peran: input.peran,
     kategori: input.kategori,
-    lokasiId: input.lokasiId,
-    lokasiTerkait: input.lokasiTerkait,
-    catatanId: input.catatanId,
-    pesan: input.pesan,
-    rating: input.rating,
+    lokasiId: cleanLokasiId,
+    lokasiTerkait: cleanLokasiTerkait,
+    catatanId: cleanCatatanId,
+    pesan: cleanPesan,
+    rating: null,
     status: 'baru' as KomaSanStatus,
     catatanAdmin: null,
-    createdAt,
+    createdAt: nowIso,
   };
 
-  const db = getFirestoreInstance();
-  const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
-
-  if (db && isOnline) {
+  const user = auth.currentUser;
+  if (user && user.emailVerified && isOnlineBrowser()) {
+    const path = 'komasan';
     try {
-      const docRef = await addDoc(collection(db, 'komasan'), payload);
+      const docRef = await addDoc(collection(db, path), {
+        authorUid: user.uid,
+        nama: cleanNama,
+        kontak: cleanKontak,
+        anonim: Boolean(input.anonim),
+        peran: input.peran,
+        kategori: input.kategori,
+        lokasiId: cleanLokasiId,
+        lokasiTerkait: cleanLokasiTerkait,
+        catatanId: cleanCatatanId,
+        pesan: cleanPesan,
+        rating: null,
+        status: 'baru',
+        catatanAdmin: null,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
       const entry: KomaSanEntry = {
-        ...payload,
+        ...localBase,
         id: docRef.id,
         synced: true,
       };
       const existing = readLocalKomaSan();
       writeLocalKomaSan([entry, ...existing]);
       return entry;
-    } catch {
-      // Jatuh ke antrean lokal jika Firestore gagal dijangkau
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, path);
     }
   }
 
   const localEntry: KomaSanEntry = {
-    ...payload,
+    ...localBase,
     id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     synced: false,
   };
@@ -147,10 +286,11 @@ export async function submitKomaSanEntry(input: SubmitKomaSanInput): Promise<Kom
 }
 
 export async function syncPendingKomaSanEntries(): Promise<{ syncedCount: number }> {
-  const db = getFirestoreInstance();
-  if (!db || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified || !isOnlineBrowser()) {
     return { syncedCount: 0 };
   }
+
   const localEntries = readLocalKomaSan();
   const pending = localEntries.filter((e) => !e.synced);
   if (pending.length === 0) {
@@ -161,29 +301,34 @@ export async function syncPendingKomaSanEntries(): Promise<{ syncedCount: number
   const updatedLocal = [...localEntries];
 
   for (const item of pending) {
+    const cleanPesan = item.pesan.trim().slice(0, 500);
+    if (cleanPesan.length < 10) continue;
+
     try {
       const docRef = await addDoc(collection(db, 'komasan'), {
-        nama: item.anonim ? null : item.nama,
-        kontak: item.anonim ? null : item.kontak,
-        anonim: item.anonim,
+        authorUid: user.uid,
+        nama: item.anonim ? null : clampOptionalStr(item.nama, 60),
+        kontak: item.anonim ? null : clampOptionalStr(item.kontak, 80),
+        anonim: Boolean(item.anonim),
         peran: item.peran,
         kategori: item.kategori,
-        lokasiId: item.lokasiId,
-        lokasiTerkait: item.lokasiTerkait,
-        catatanId: item.catatanId,
-        pesan: item.pesan,
-        rating: item.rating,
-        status: item.status,
-        catatanAdmin: item.catatanAdmin,
-        createdAt: item.createdAt,
+        lokasiId: clampOptionalId(item.lokasiId),
+        lokasiTerkait: clampOptionalStr(item.lokasiTerkait, 120),
+        catatanId: clampOptionalId(item.catatanId),
+        pesan: cleanPesan,
+        rating: null,
+        status: 'baru',
+        catatanAdmin: null,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
       });
       const idx = updatedLocal.findIndex((e) => e.id === item.id);
       if (idx !== -1) {
         updatedLocal[idx] = { ...item, id: docRef.id, synced: true };
         syncedCount += 1;
       }
-    } catch {
-      // Tetap biarkan dalam antrean jika koneksi kembali terputus
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, 'komasan');
     }
   }
 
@@ -193,33 +338,41 @@ export async function syncPendingKomaSanEntries(): Promise<{ syncedCount: number
   return { syncedCount };
 }
 
-export async function listKomaSanEntries(): Promise<KomaSanEntry[]> {
+export async function listKomaSanEntries(isAdminUser = false): Promise<KomaSanEntry[]> {
   const localEntries = readLocalKomaSan();
-  const db = getFirestoreInstance();
+  const user = auth.currentUser;
 
-  if (!db) {
+  if (!user || !user.emailVerified || !isOnlineBrowser()) {
     return localEntries;
   }
 
+  const path = 'komasan';
   try {
     await syncPendingKomaSanEntries();
     const freshLocal = readLocalKomaSan();
-    const q = query(collection(db, 'komasan'), orderBy('createdAt', 'desc'));
+    const q = isAdminUser
+      ? query(collection(db, path), orderBy('createdAt', 'desc'), limit(100))
+      : query(collection(db, path), where('authorUid', '==', user.uid), limit(50));
+
     const snapshot = await getDocs(q);
-    const remoteEntries: KomaSanEntry[] = snapshot.docs.map((docSnap) =>
-      normalizeKomaSanEntry({
-        ...(docSnap.data() as Partial<KomaSanEntry>),
-        id: docSnap.id,
-        synced: true,
-      }),
-    );
+    const remoteEntries: KomaSanEntry[] = snapshot.docs
+      .map((docSnap) => {
+        const data = docSnap.data() as Record<string, unknown>;
+        return normalizeKomaSanEntry({
+          ...(data as Partial<KomaSanEntry>),
+          createdAt: toIsoTimestamp(data.createdAt),
+          id: docSnap.id,
+          synced: true,
+        });
+      })
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
     const unsyncedLocal = freshLocal.filter((item) => !item.synced);
     const merged = [...unsyncedLocal, ...remoteEntries];
     writeLocalKomaSan(merged);
     return merged;
-  } catch {
-    return localEntries;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
   }
 }
 
@@ -227,25 +380,35 @@ export async function updateKomaSanEntry(
   id: string,
   patch: { status?: KomaSanStatus; catatanAdmin?: string | null },
 ): Promise<{ synced: boolean }> {
+  const cleanNote =
+    patch.catatanAdmin !== undefined
+      ? clampOptionalStr(patch.catatanAdmin, 300)
+      : undefined;
+
   const localEntries = readLocalKomaSan();
   const nextLocal = localEntries.map((item) =>
     item.id === id
       ? {
           ...item,
           ...(patch.status !== undefined ? { status: patch.status } : {}),
-          ...(patch.catatanAdmin !== undefined ? { catatanAdmin: patch.catatanAdmin } : {}),
+          ...(cleanNote !== undefined ? { catatanAdmin: cleanNote } : {}),
         }
       : item,
   );
   writeLocalKomaSan(nextLocal);
 
-  const db = getFirestoreInstance();
-  if (db && !id.startsWith('local-')) {
+  const user = auth.currentUser;
+  if (user && user.emailVerified && !id.startsWith('local-') && VALID_DOC_ID_REGEX.test(id)) {
+    const path = `komasan/${id}`;
     try {
-      await updateDoc(doc(db, 'komasan', id), patch);
+      await updateDoc(doc(db, 'komasan', id), {
+        ...(patch.status !== undefined ? { status: patch.status } : {}),
+        ...(cleanNote !== undefined ? { catatanAdmin: cleanNote } : {}),
+        updatedAt: serverTimestamp(),
+      });
       return { synced: true };
-    } catch {
-      // Mode lokal fallback
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, path);
     }
   }
   return { synced: false };
@@ -256,13 +419,14 @@ export async function deleteKomaSanEntry(id: string): Promise<{ synced: boolean 
   const nextLocal = localEntries.filter((item) => item.id !== id);
   writeLocalKomaSan(nextLocal);
 
-  const db = getFirestoreInstance();
-  if (db && !id.startsWith('local-')) {
+  const user = auth.currentUser;
+  if (user && user.emailVerified && !id.startsWith('local-') && VALID_DOC_ID_REGEX.test(id)) {
+    const path = `komasan/${id}`;
     try {
       await deleteDoc(doc(db, 'komasan', id));
       return { synced: true };
-    } catch {
-      // Mode lokal fallback
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, path);
     }
   }
   return { synced: false };
@@ -280,15 +444,19 @@ export async function saveCalibratedLocation(
 ): Promise<{ point: CalibratedPoint; synced: boolean }> {
   const currentLocal = readCalibratedLocations();
   const prev = currentLocal[lokasiId];
+  const resolvedMapX = options?.mapX !== undefined ? Math.round(options.mapX) : prev?.mapX;
+  const resolvedMapY = options?.mapY !== undefined ? Math.round(options.mapY) : prev?.mapY;
+  const resolvedVerified =
+    options?.koordinatVerified !== undefined
+      ? options.koordinatVerified
+      : lat !== null && lng !== null;
+
   const point: CalibratedPoint = {
     lat: lat !== null ? Number(lat.toFixed(6)) : null,
     lng: lng !== null ? Number(lng.toFixed(6)) : null,
-    koordinatVerified:
-      options?.koordinatVerified !== undefined
-        ? options.koordinatVerified
-        : lat !== null && lng !== null,
-    mapX: options?.mapX !== undefined ? Math.round(options.mapX) : prev?.mapX,
-    mapY: options?.mapY !== undefined ? Math.round(options.mapY) : prev?.mapY,
+    koordinatVerified: resolvedVerified,
+    ...(typeof resolvedMapX === 'number' ? { mapX: resolvedMapX } : {}),
+    ...(typeof resolvedMapY === 'number' ? { mapY: resolvedMapY } : {}),
     updatedAt: new Date().toISOString(),
   };
 
@@ -297,13 +465,23 @@ export async function saveCalibratedLocation(
     [lokasiId]: point,
   });
 
-  const db = getFirestoreInstance();
-  if (db) {
+  const user = auth.currentUser;
+  if (user && user.emailVerified && VALID_DOC_ID_REGEX.test(lokasiId)) {
+    const path = `calibrated_locations/${lokasiId}`;
     try {
-      await setDoc(doc(db, 'calibrated_locations', lokasiId), point, { merge: true });
+      const firestorePayload: Record<string, unknown> = {
+        lat: point.lat,
+        lng: point.lng,
+        koordinatVerified: point.koordinatVerified,
+        updatedAt: serverTimestamp(),
+      };
+      if (typeof point.mapX === 'number') firestorePayload.mapX = point.mapX;
+      if (typeof point.mapY === 'number') firestorePayload.mapY = point.mapY;
+
+      await setDoc(doc(db, 'calibrated_locations', lokasiId), firestorePayload, { merge: true });
       return { point, synced: true };
-    } catch {
-      // Jatuh ke mode lokal bila penulisan Firestore gagal
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, path);
     }
   }
 
@@ -317,61 +495,71 @@ export async function saveBulkCalibratedLocations(
   const merged = { ...currentLocal, ...calibrationMap };
   writeCalibratedLocations(merged);
 
-  const db = getFirestoreInstance();
-  if (!db) {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) {
     return { synced: false };
   }
 
+  const path = 'calibrated_locations';
   try {
     await Promise.all(
-      Object.entries(calibrationMap).map(([lokasiId, point]) =>
-        setDoc(doc(db, 'calibrated_locations', lokasiId), point, { merge: true }),
-      ),
+      Object.entries(calibrationMap)
+        .filter(([lokasiId]) => VALID_DOC_ID_REGEX.test(lokasiId))
+        .map(([lokasiId, point]) => {
+          const payload: Record<string, unknown> = {
+            lat: point.lat,
+            lng: point.lng,
+            koordinatVerified: point.koordinatVerified,
+            updatedAt: serverTimestamp(),
+          };
+          if (typeof point.mapX === 'number') payload.mapX = point.mapX;
+          if (typeof point.mapY === 'number') payload.mapY = point.mapY;
+          return setDoc(doc(db, 'calibrated_locations', lokasiId), payload, { merge: true });
+        }),
     );
     return { synced: true };
-  } catch {
-    return { synced: false };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 
 export async function loadCalibratedLocations(): Promise<Record<string, CalibratedPoint>> {
   const localMap = readCalibratedLocations();
-  const db = getFirestoreInstance();
-  if (!db) {
+  if (!isOnlineBrowser()) {
     return localMap;
   }
 
+  const path = 'calibrated_locations';
   try {
-    const snapshot = await getDocs(collection(db, 'calibrated_locations'));
+    const snapshot = await getDocs(query(collection(db, path), limit(100)));
     const merged: Record<string, CalibratedPoint> = { ...localMap };
     snapshot.docs.forEach((docSnap) => {
-      const data = docSnap.data() as Partial<CalibratedPoint>;
+      const data = docSnap.data() as Record<string, unknown>;
       merged[docSnap.id] = {
         lat: typeof data.lat === 'number' ? data.lat : null,
         lng: typeof data.lng === 'number' ? data.lng : null,
         koordinatVerified: Boolean(data.koordinatVerified),
         ...(typeof data.mapX === 'number' ? { mapX: data.mapX } : {}),
         ...(typeof data.mapY === 'number' ? { mapY: data.mapY } : {}),
-        updatedAt:
-          typeof data.updatedAt === 'string' ? data.updatedAt : new Date().toISOString(),
+        updatedAt: toIsoTimestamp(data.updatedAt),
       };
     });
     writeCalibratedLocations(merged);
     return merged;
-  } catch {
-    return localMap;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
   }
 }
 
 export async function loadAllBubbleNotes(): Promise<Record<string, BubbleNote[]>> {
   const localNotes = readLocalBubbleNotes();
-  const db = getFirestoreInstance();
-  if (!db) {
+  if (!isOnlineBrowser()) {
     return localNotes;
   }
 
+  const path = 'bubbleNotes';
   try {
-    const snapshot = await getDocs(collection(db, 'bubbleNotes'));
+    const snapshot = await getDocs(query(collection(db, path), limit(100)));
     const merged: Record<string, BubbleNote[]> = { ...localNotes };
     snapshot.docs.forEach((docSnap) => {
       const data = docSnap.data() as { notes?: unknown };
@@ -389,8 +577,7 @@ export async function loadAllBubbleNotes(): Promise<Record<string, BubbleNote[]>
               lantai: typeof n.lantai === 'string' && n.lantai.trim() ? n.lantai.trim() : null,
               sumber: n.sumber === 'pengguna' ? 'pengguna' : 'tim',
               diverifikasi: Boolean(n.diverifikasi),
-              updatedAt:
-                typeof n.updatedAt === 'string' ? n.updatedAt : new Date().toISOString(),
+              updatedAt: toIsoTimestamp(n.updatedAt),
             } satisfies BubbleNote;
           })
           .filter((item): item is BubbleNote => item !== null);
@@ -399,8 +586,8 @@ export async function loadAllBubbleNotes(): Promise<Record<string, BubbleNote[]>
     });
     writeLocalBubbleNotes(merged);
     return merged;
-  } catch {
-    return localNotes;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
   }
 }
 
@@ -408,23 +595,29 @@ export async function saveBubbleNotesForLocation(
   lokasiId: string,
   notes: BubbleNote[],
 ): Promise<{ synced: boolean }> {
+  const boundedNotes = notes.slice(0, 50).map((n) => ({
+    ...n,
+    teks: n.teks.trim().slice(0, 120),
+  }));
+
   const currentLocal = readLocalBubbleNotes();
   const nextLocal = {
     ...currentLocal,
-    [lokasiId]: notes,
+    [lokasiId]: boundedNotes,
   };
   writeLocalBubbleNotes(nextLocal);
 
-  const db = getFirestoreInstance();
-  if (db) {
+  const user = auth.currentUser;
+  if (user && user.emailVerified && VALID_DOC_ID_REGEX.test(lokasiId)) {
+    const path = `bubbleNotes/${lokasiId}`;
     try {
       await setDoc(doc(db, 'bubbleNotes', lokasiId), {
-        notes,
-        updatedAt: new Date().toISOString(),
+        notes: boundedNotes,
+        updatedAt: serverTimestamp(),
       });
       return { synced: true };
-    } catch {
-      // Jatuh ke mode lokal jika Firestore gagal
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, path);
     }
   }
   return { synced: false };
@@ -433,87 +626,107 @@ export async function saveBubbleNotesForLocation(
 export async function importAllBubbleNotes(
   notesMap: Record<string, BubbleNote[]>,
 ): Promise<{ synced: boolean }> {
+  const boundedMap: Record<string, BubbleNote[]> = {};
+  for (const [lokasiId, list] of Object.entries(notesMap)) {
+    if (!VALID_DOC_ID_REGEX.test(lokasiId)) continue;
+    boundedMap[lokasiId] = list.slice(0, 50).map((n) => ({
+      ...n,
+      teks: n.teks.trim().slice(0, 120),
+    }));
+  }
+
   const currentLocal = readLocalBubbleNotes();
-  const mergedLocal = { ...currentLocal, ...notesMap };
+  const mergedLocal = { ...currentLocal, ...boundedMap };
   writeLocalBubbleNotes(mergedLocal);
 
-  const db = getFirestoreInstance();
-  if (!db) {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) {
     return { synced: false };
   }
 
+  const path = 'bubbleNotes';
   try {
-    const entries = Object.entries(notesMap);
     await Promise.all(
-      entries.map(([lokasiId, notes]) =>
+      Object.entries(boundedMap).map(([lokasiId, notes]) =>
         setDoc(doc(db, 'bubbleNotes', lokasiId), {
           notes,
-          updatedAt: new Date().toISOString(),
+          updatedAt: serverTimestamp(),
         }),
       ),
     );
     return { synced: true };
-  } catch {
-    return { synced: false };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 
 export async function saveWalkGraph(graph: WalkGraph): Promise<{ synced: boolean }> {
-  writeLocalWalkGraph(graph);
-  const db = getFirestoreInstance();
-  if (!db) {
+  const boundedNodes = graph.nodes.slice(0, 300);
+  const boundedEdges = graph.edges.slice(0, 600);
+  const boundedGraph: WalkGraph = { nodes: boundedNodes, edges: boundedEdges };
+
+  writeLocalWalkGraph(boundedGraph);
+
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) {
     return { synced: false };
   }
+
+  const path = 'config/walkGraph';
   try {
     await setDoc(doc(db, 'config', 'walkGraph'), {
-      nodes: graph.nodes,
-      edges: graph.edges,
-      updatedAt: new Date().toISOString(),
+      nodes: boundedNodes,
+      edges: boundedEdges,
+      updatedAt: serverTimestamp(),
     });
     return { synced: true };
-  } catch {
-    return { synced: false };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 
 export async function loadWalkGraph(fallback: WalkGraph): Promise<WalkGraph> {
   const local = readLocalWalkGraph();
-  const db = getFirestoreInstance();
-  if (!db) {
+  if (!isOnlineBrowser()) {
     return local ?? fallback;
   }
+
+  const path = 'config/walkGraph';
   try {
-    const snapshot = await getDocs(collection(db, 'config'));
-    const walkDoc = snapshot.docs.find((d) => d.id === 'walkGraph');
-    if (walkDoc) {
+    const walkDoc = await getDoc(doc(db, 'config', 'walkGraph'));
+    if (walkDoc.exists()) {
       const sanitized = sanitizeWalkGraph(walkDoc.data());
       if (sanitized && sanitized.nodes.length > 0) {
         writeLocalWalkGraph(sanitized);
         return sanitized;
       }
     }
-  } catch {
-    // Gunakan lokal atau fallback
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
   }
   return local ?? fallback;
 }
 
 export async function loadGpsCampusConfig(): Promise<GpsCampusConfig> {
   const local = readLocalGpsCampusConfig();
-  const db = getFirestoreInstance();
-  if (!db) {
+  if (!isOnlineBrowser()) {
     return local ?? { ...DEFAULT_GPS_CAMPUS_CONFIG };
   }
+
+  const path = 'konfigurasi/gps';
   try {
-    const snapshot = await getDocs(collection(db, 'konfigurasi'));
-    const gpsDoc = snapshot.docs.find((d) => d.id === 'gps');
-    if (gpsDoc) {
-      const sanitized = sanitizeGpsCampusConfig(gpsDoc.data());
+    const gpsDoc = await getDoc(doc(db, 'konfigurasi', 'gps'));
+    if (gpsDoc.exists()) {
+      const raw = gpsDoc.data() as Record<string, unknown>;
+      const sanitized = sanitizeGpsCampusConfig({
+        ...raw,
+        updatedAt: toIsoTimestamp(raw.updatedAt),
+      });
       writeLocalGpsCampusConfig(sanitized);
       return sanitized;
     }
-  } catch {
-    // Fallback ke localStorage jika Firestore gagal dijangkau
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
   }
   return local;
 }
@@ -527,15 +740,24 @@ export async function saveGpsCampusConfig(
   });
   writeLocalGpsCampusConfig(clean);
 
-  const db = getFirestoreInstance();
-  if (!db) {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) {
     return { config: clean, synced: false };
   }
+
+  const path = 'konfigurasi/gps';
   try {
-    await setDoc(doc(db, 'konfigurasi', 'gps'), clean, { merge: true });
+    await setDoc(doc(db, 'konfigurasi', 'gps'), {
+      centerLat: clean.centerLat,
+      centerLng: clean.centerLng,
+      campusRadiusMeters: clean.campusRadiusMeters,
+      defaultWeakThresholdMeters: clean.defaultWeakThresholdMeters,
+      offRouteThresholdMeters: clean.offRouteThresholdMeters,
+      arrivalRadiusMeters: clean.arrivalRadiusMeters,
+      updatedAt: serverTimestamp(),
+    });
     return { config: clean, synced: true };
-  } catch {
-    return { config: clean, synced: false };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
-

@@ -141,17 +141,17 @@ export function RoutePanel({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg border-2 border-[var(--border-card)] bg-[var(--kuning)] text-[#0B3B3E] text-[13px] font-bold">
+            <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[var(--kuning)] text-[#0A331A] text-[13px] font-bold shadow-[var(--shadow-soft)]">
               <Navigation className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
               <span>Panduan Rute</span>
             </span>
             {isPreviewing && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-primary)] text-[13px] font-bold">
+              <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] text-[13px] font-bold">
                 Pratinjau {previewSpeed}x
               </span>
             )}
             {isLiveGuiding && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border-2 border-[var(--border-card)] bg-[var(--hijau)] text-[var(--text-on-hijau)] text-[13px] font-bold">
+              <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-[var(--hijau)] text-[var(--text-on-hijau)] text-[13px] font-bold shadow-[var(--shadow-soft)]">
                 {gpsStatus === 'simulating' ? 'Simulasi Aktif' : 'GPS Aktif'}
               </span>
             )}
@@ -168,7 +168,7 @@ export function RoutePanel({
           type="button"
           onClick={onFinishRoute}
           aria-label="Selesai dan tutup rute"
-          className="unj-btn min-h-[42px] px-3 rounded-xl bg-[var(--merah)] text-[var(--text-on-merah)] text-[13px] font-bold inline-flex items-center gap-1 shrink-0"
+          className="unj-btn min-h-[42px] px-4 rounded-full bg-[var(--merah)] text-[var(--text-on-merah)] text-[13px] font-bold inline-flex items-center gap-1 shrink-0"
         >
           <X className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
           <span>Selesai</span>
@@ -177,7 +177,7 @@ export function RoutePanel({
 
       {/* Notifikasi sampai di tujuan */}
       {arrivedMessage && (
-        <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--hijau)] px-3.5 py-2.5 flex items-center gap-2 text-[13px] font-bold text-[var(--text-on-hijau)]">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--hijau)] px-3.5 py-2.5 flex items-center gap-2 text-[13px] font-bold text-[var(--text-on-hijau)] shadow-[var(--shadow-soft)]">
           <CheckCircle2 className="w-5 h-5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
           <span>{arrivedMessage}</span>
         </div>
@@ -185,7 +185,7 @@ export function RoutePanel({
 
       {/* Peringatan GPS hilang */}
       {gpsStatus === 'lost' && (
-        <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--merah)] px-3.5 py-2.5 text-[13px] font-bold text-[var(--text-on-merah)]">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--merah)] px-3.5 py-2.5 text-[13px] font-bold text-[var(--text-on-merah)] shadow-[var(--shadow-soft)]">
           Sinyalnya hilang, aku tunggu ya — panduan otomatis menunggu sinyal baru atau gunakan titik
           awal manual.
         </div>
@@ -193,8 +193,8 @@ export function RoutePanel({
 
       {/* Peringatan GPS di luar kampus */}
       {gpsStatus === 'out-of-campus' && (
-        <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--kuning)] p-3 space-y-2">
-          <div className="flex items-start gap-2 text-[13px] font-bold text-[#0B3B3E]">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--kuning)] p-3 space-y-2 shadow-[var(--shadow-soft)]">
+          <div className="flex items-start gap-2 text-[13px] font-bold text-[#0A331A]">
             <AlertTriangle className="w-5 h-5 text-[var(--merah)] shrink-0 mt-0.5" strokeWidth={2.25} />
             <div>
               <p>Kamu belum di area kampus</p>
@@ -210,7 +210,7 @@ export function RoutePanel({
             <button
               type="button"
               onClick={onUseSubstituteHalte}
-              className="unj-btn-primary min-h-[42px] w-full px-3 rounded-xl bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold"
+              className="unj-btn-primary min-h-[42px] w-full px-4 rounded-full bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold"
             >
               Gunakan titik awal pengganti: Halte UNJ &amp; Rawamangun
             </button>
@@ -221,7 +221,7 @@ export function RoutePanel({
       {/* Peringatan GPS ditolak / timeout / tidak tersedia */}
       {(gpsStatus === 'denied' || gpsStatus === 'unavailable' || gpsStatus === 'timeout') &&
         gpsErrorMessage && (
-          <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-[13px] font-semibold text-[var(--text-merah)] space-y-1">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-[13px] font-semibold text-[var(--text-merah)] space-y-1">
             <p className="font-bold">{gpsErrorMessage}</p>
             {gpsStatus === 'denied' && (
               <p className="text-[13px] text-[var(--text-secondary)] font-normal">
@@ -234,14 +234,14 @@ export function RoutePanel({
 
       {/* Peringatan sinyal GPS lemah */}
       {(gpsStatus === 'active' || gpsStatus === 'weak') && isWeakSignal && (
-        <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--kuning)] px-3.5 py-2 text-[13px] font-bold text-[#0B3B3E]">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--kuning)] px-3.5 py-2 text-[13px] font-bold text-[#0A331A] shadow-[var(--shadow-soft)]">
           Sinyal GPS lemah — animasi jalan otomatis dijeda sementara.
         </div>
       )}
 
       {/* Pemilih titik awal manual / GPS */}
       {!isPreviewing && (
-        <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] p-3 space-y-2.5">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[13px] font-bold text-[var(--text-secondary)]">
               Atur titik awal perjalanan
@@ -250,7 +250,7 @@ export function RoutePanel({
               <button
                 type="button"
                 onClick={onRequestGps}
-                className="unj-btn inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[var(--kuning)] text-[#0B3B3E] text-[13px] font-bold"
+                className="unj-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--kuning)] text-[#0A331A] text-[13px] font-bold"
               >
                 <Crosshair className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                 <span>Pakai GPS Saya</span>
@@ -268,7 +268,7 @@ export function RoutePanel({
                     onSelectManualBuilding(e.target.value);
                   }
                 }}
-                className="min-h-[44px] px-3 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] text-[13px] font-semibold text-[var(--text-primary)]"
+                className="min-h-[44px] px-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[13px] font-semibold text-[var(--text-primary)]"
               >
                 <option value="">Pilih gedung awal...</option>
                 {allLocations
@@ -284,9 +284,9 @@ export function RoutePanel({
                 type="button"
                 onClick={onToggleTapPickMode}
                 aria-pressed={tapPickMode}
-                className={`unj-btn min-h-[44px] px-3 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                className={`unj-btn min-h-[44px] px-4 rounded-full text-[13px] font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
                   tapPickMode
-                    ? 'bg-[var(--kuning)] text-[#0B3B3E]'
+                    ? 'bg-[var(--kuning)] text-[#0A331A]'
                     : 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
                 }`}
               >
@@ -300,24 +300,24 @@ export function RoutePanel({
 
       {/* Ringkasan jarak & waktu atau pesan jujur error rute */}
       {isComputingRoute ? (
-        <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-[13px] font-bold text-[var(--text-secondary)]">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-[13px] font-bold text-[var(--text-secondary)]">
           Menghitung rute mengikuti jalan...
         </div>
       ) : !startSource ? (
-        <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-[13px] font-semibold text-[var(--text-secondary)]">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-[13px] font-semibold text-[var(--text-secondary)]">
           Pilih titik awal (gedung, ketuk di peta, atau aktifkan GPS Lokasi Saya) untuk melihat
           rute jalan.
         </div>
       ) : routeResult && !routeResult.ok ? (
-        <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--kuning)] p-3 space-y-2">
-          <p className="text-[13px] font-bold text-[#0B3B3E]">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--kuning)] p-3.5 space-y-2 shadow-[var(--shadow-soft)]">
+          <p className="text-[13px] font-bold text-[#0A331A]">
             {routeResult.errorMessage ?? 'Rute belum tersedia'}
           </p>
           {mapMode === 'ilustrasi' && (
             <button
               type="button"
               onClick={onSwitchToRealMap}
-              className="unj-btn-primary min-h-[40px] px-3.5 rounded-xl bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold"
+              className="unj-btn-primary min-h-[40px] px-4 rounded-full bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold"
             >
               Coba Buka Peta Nyata
             </button>
@@ -326,7 +326,7 @@ export function RoutePanel({
       ) : (
         routeResult &&
         routeResult.ok && (
-          <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
             <div className="space-y-0.5">
               <div className="font-display text-sm font-bold text-[var(--text-primary)] tabular-nums">
                 {displayedDistanceMeters !== null
@@ -366,7 +366,7 @@ export function RoutePanel({
                 type="button"
                 onClick={onStartLiveGuidance}
                 disabled={isLiveGuiding}
-                className={`min-h-[46px] px-3 rounded-2xl text-[13px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                className={`min-h-[46px] px-4 rounded-full text-[13px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap ${
                   isLiveGuiding
                     ? 'unj-btn bg-[var(--hijau)] text-[var(--text-on-hijau)]'
                     : 'unj-btn-primary bg-[var(--teal)] text-[var(--text-on-teal)]'
@@ -379,7 +379,7 @@ export function RoutePanel({
               <button
                 type="button"
                 onClick={onStartPreview}
-                className="unj-btn min-h-[46px] px-3 rounded-2xl bg-[var(--kuning)] text-[#0B3B3E] text-[13px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
+                className="unj-btn min-h-[46px] px-4 rounded-full bg-[var(--kuning)] text-[#0A331A] text-[13px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
                 <Play className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                 <span>Pratinjau Rute</span>
@@ -390,7 +390,7 @@ export function RoutePanel({
               <button
                 type="button"
                 onClick={onTogglePreviewPause}
-                className="unj-btn-primary flex-1 min-h-[44px] px-3 rounded-2xl bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold inline-flex items-center justify-center gap-1.5"
+                className="unj-btn-primary flex-1 min-h-[44px] px-4 rounded-full bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold inline-flex items-center justify-center gap-1.5"
               >
                 {previewPaused ? (
                   <>
@@ -408,14 +408,14 @@ export function RoutePanel({
               <button
                 type="button"
                 onClick={onRestartPreview}
-                className="unj-btn min-h-[44px] px-3.5 rounded-2xl bg-[var(--bg-canvas)] text-[var(--text-primary)] text-[13px] font-bold inline-flex items-center justify-center gap-1.5"
+                className="unj-btn min-h-[44px] px-4 rounded-full bg-[var(--bg-canvas)] text-[var(--text-primary)] text-[13px] font-bold inline-flex items-center justify-center gap-1.5"
               >
                 <RotateCcw className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                 <span>Ulang</span>
               </button>
 
               <div
-                className="inline-flex rounded-xl border-2 border-[var(--border-card)] overflow-hidden"
+                className="inline-flex rounded-full border border-[var(--border-subtle)] overflow-hidden bg-[var(--bg-surface)]"
                 role="group"
                 aria-label="Kecepatan pratinjau"
               >
@@ -425,10 +425,10 @@ export function RoutePanel({
                     type="button"
                     onClick={() => onChangePreviewSpeed(spd)}
                     aria-pressed={previewSpeed === spd}
-                    className={`min-h-[42px] px-3 text-[13px] font-bold ${
+                    className={`min-h-[42px] px-3.5 text-[13px] font-bold transition-colors ${
                       previewSpeed === spd
-                        ? 'bg-[var(--kuning)] text-[#0B3B3E]'
-                        : 'bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                        ? 'bg-[var(--kuning)] text-[#0A331A]'
+                        : 'bg-transparent text-[var(--text-secondary)]'
                     }`}
                   >
                     {spd}x

@@ -36,7 +36,7 @@ export function GpsPermissionCard({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B3B3E]/60 p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0A331A]/60 p-4"
         >
           <motion.div
             initial={{ y: 24, opacity: 0 }}
@@ -49,7 +49,7 @@ export function GpsPermissionCard({
               type="button"
               onClick={onLater}
               aria-label="Tutup kartu izin GPS"
-              className="unj-btn absolute right-3.5 top-3.5 min-w-[40px] min-h-[40px] rounded-xl bg-[var(--bg-canvas)] flex items-center justify-center text-[var(--text-primary)]"
+              className="unj-btn absolute right-3.5 top-3.5 min-w-[40px] min-h-[40px] rounded-full bg-[var(--bg-canvas)] flex items-center justify-center text-[var(--text-primary)]"
             >
               <X className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
             </button>
@@ -63,14 +63,13 @@ export function GpsPermissionCard({
                 hasLanyard={hasLanyard}
                 expression="semangat"
                 pose="sapa"
-                handDrawn
                 size={78}
               />
               <div className="space-y-1.5">
-                <span className="inline-block text-[13px] font-bold px-2.5 py-0.5 rounded-lg bg-[var(--kuning)] text-[#0B3B3E] border-2 border-[var(--border-card)]">
+                <span className="inline-block text-[12px] font-bold px-3 py-0.5 rounded-full bg-[var(--kuning)] text-[#0A331A] shadow-[var(--shadow-soft)]">
                   Lokasi Saya
                 </span>
-                <p className="font-hand text-lg text-[var(--text-primary)] leading-snug -rotate-[0.6deg]">
+                <p className="font-display text-base font-bold text-[var(--text-primary)] leading-snug">
                   “Boleh aku tahu posisimu supaya rutenya pas dari tempatmu berdiri?”
                 </p>
               </div>
@@ -82,7 +81,7 @@ export function GpsPermissionCard({
             </p>
 
             {!isSecure && (
-              <div className="rounded-xl border-2 border-[var(--border-card)] bg-[var(--merah)] text-[var(--text-on-merah)] p-3 text-[13px] font-semibold flex items-start gap-2">
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--merah)] text-[var(--text-on-merah)] p-3 text-[13px] font-semibold flex items-start gap-2 shadow-[var(--shadow-soft)]">
                 <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" strokeWidth={2.25} aria-hidden="true" />
                 <span>
                   GPS hanya berjalan di koneksi HTTPS atau localhost. Buka lewat HTTPS agar lokasi
@@ -95,14 +94,14 @@ export function GpsPermissionCard({
               <button
                 type="button"
                 onClick={onLater}
-                className="unj-btn min-h-[46px] px-3 rounded-2xl bg-[var(--bg-canvas)] text-[var(--text-primary)] text-sm font-bold"
+                className="unj-btn min-h-[46px] px-3 rounded-full bg-[var(--bg-canvas)] text-[var(--text-primary)] text-sm font-bold"
               >
                 Nanti dulu
               </button>
               <button
                 type="button"
                 onClick={onAllow}
-                className="unj-btn-primary min-h-[46px] px-3 rounded-2xl bg-[var(--teal)] text-[var(--text-on-teal)] text-sm font-bold inline-flex items-center justify-center gap-1.5"
+                className="unj-btn-primary min-h-[46px] px-3 rounded-full bg-[var(--teal)] text-[var(--text-on-teal)] text-sm font-bold inline-flex items-center justify-center gap-1.5"
               >
                 <MapPin className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
                 <span>Izinkan GPS</span>

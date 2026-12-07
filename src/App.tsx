@@ -23,6 +23,7 @@ import {
   saveBulkCalibratedLocations,
   saveWalkGraph,
 } from './lib/firebase';
+import { useFirebaseAuth } from './lib/FirebaseContext';
 import {
   readAdminSessionUnlocked,
   readCalibratedLocations,
@@ -114,8 +115,24 @@ export default function App() {
     useState<AdminNoteFocusRequest | null>(null);
   const [mapSimPickMode, setMapSimPickMode] = useState<boolean>(false);
 
+  const { user, authReady, isAdmin } = useFirebaseAuth();
   const gps = useCampusGps();
   const prevTabRef = useRef<RouteTab>(activeTab);
+
+  // Sinkronkan status Mode Admin dengan peran admin Firebase Auth
+  useEffect(() => {
+    if (!authReady) return;
+    if (isAdmin) {
+      setAdminUnlocked(true);
+      writeAdminSessionUnlocked(true);
+    } else if (!user) {
+      const hasPinEnv = Boolean(import.meta.env.VITE_ADMIN_PIN?.trim());
+      if (!hasPinEnv) {
+        setAdminUnlocked(false);
+        writeAdminSessionUnlocked(false);
+      }
+    }
+  }, [authReady, isAdmin, user]);
 
   // Hentikan watchPosition saat pengguna keluar dari tab Peta (kecuali mode simulasi Uji GPS)
   useEffect(() => {
@@ -130,30 +147,54 @@ export default function App() {
 
   useEffect(() => {
     let mounted = true;
-    loadCalibratedLocations().then((merged) => {
-      if (mounted && Object.keys(merged).length > 0) {
-        setCalibratedMap(merged);
-      }
-    });
-    loadAllBubbleNotes().then((mergedNotes) => {
-      if (mounted && Object.keys(mergedNotes).length > 0) {
-        setNotesMap(mergedNotes);
-      }
-    });
-    loadWalkGraph(INITIAL_WALK_GRAPH).then((loadedGraph) => {
-      if (mounted && loadedGraph.nodes.length > 0) {
-        setWalkGraph(loadedGraph);
-      }
-    });
-    listKomaSanEntries().then((entries) => {
-      if (mounted) {
-        setUnreadKomaSanCount(entries.filter((entry) => entry.status === 'baru').length);
-      }
-    });
+    loadCalibratedLocations()
+      .then((merged) => {
+        if (mounted && Object.keys(merged).length > 0) {
+          setCalibratedMap(merged);
+        }
+      })
+      .catch(() => {
+        // Gunakan data lokal bila jaringan/Firestore sedang tidak tersedia
+      });
+    loadAllBubbleNotes()
+      .then((mergedNotes) => {
+        if (mounted && Object.keys(mergedNotes).length > 0) {
+          setNotesMap(mergedNotes);
+        }
+      })
+      .catch(() => {
+        // Gunakan data lokal bila jaringan/Firestore sedang tidak tersedia
+      });
+    loadWalkGraph(INITIAL_WALK_GRAPH)
+      .then((loadedGraph) => {
+        if (mounted && loadedGraph.nodes.length > 0) {
+          setWalkGraph(loadedGraph);
+        }
+      })
+      .catch(() => {
+        // Gunakan graf lokal bawaan
+      });
     return () => {
       mounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!authReady) return;
+    let mounted = true;
+    listKomaSanEntries(isAdmin)
+      .then((entries) => {
+        if (mounted) {
+          setUnreadKomaSanCount(entries.filter((entry) => entry.status === 'baru').length);
+        }
+      })
+      .catch(() => {
+        // Abaikan error sinkronisasi latar belakang agar UI tetap berjalan
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [authReady, user?.uid, isAdmin]);
 
   const locations: Lokasi[] = useMemo(
     () =>
@@ -210,15 +251,20 @@ export default function App() {
     setActiveTab(tab);
   }, []);
 
-  const handleAdminUnlockChange = useCallback((unlocked: boolean) => {
-    setAdminUnlocked(unlocked);
-    writeAdminSessionUnlocked(unlocked);
-    if (unlocked) {
-      listKomaSanEntries().then((entries) => {
-        setUnreadKomaSanCount(entries.filter((entry) => entry.status === 'baru').length);
-      });
-    }
-  }, []);
+  const handleAdminUnlockChange = useCallback(
+    (unlocked: boolean) => {
+      setAdminUnlocked(unlocked);
+      writeAdminSessionUnlocked(unlocked);
+      if (unlocked) {
+        listKomaSanEntries(isAdmin || unlocked)
+          .then((entries) => {
+            setUnreadKomaSanCount(entries.filter((entry) => entry.status === 'baru').length);
+          })
+          .catch(() => {});
+      }
+    },
+    [isAdmin],
+  );
 
   const handleKomaSanEntriesUpdated = useCallback((entries: KomaSanEntry[]) => {
     setUnreadKomaSanCount(entries.filter((entry) => entry.status === 'baru').length);

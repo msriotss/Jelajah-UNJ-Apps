@@ -293,9 +293,13 @@ class CampusGpsService {
   }
 
   public async refreshCampusConfig(): Promise<GpsCampusConfig> {
-    const loaded = await loadGpsCampusConfig();
-    this.patchState({ campusConfig: loaded });
-    return loaded;
+    try {
+      const loaded = await loadGpsCampusConfig();
+      this.patchState({ campusConfig: loaded });
+      return loaded;
+    } catch {
+      return this.state.campusConfig;
+    }
   }
 
   public setCampusConfig(nextConfig: GpsCampusConfig): void {

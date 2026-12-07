@@ -163,7 +163,7 @@ export function LocationDetailSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B3B3E]/65"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0A331A]/65"
       role="dialog"
       aria-modal="true"
       aria-labelledby="lokasi-sheet-title"
@@ -209,7 +209,7 @@ export function LocationDetailSheet({
             type="button"
             onClick={onClose}
             aria-label="Tutup detail lokasi"
-            className="unj-btn min-h-[44px] min-w-[44px] rounded-xl bg-[var(--bg-canvas)] flex items-center justify-center text-[var(--text-primary)] shrink-0"
+            className="unj-btn min-h-[44px] min-w-[44px] rounded-full bg-[var(--bg-canvas)] flex items-center justify-center text-[var(--text-primary)] shrink-0"
           >
             <X className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
           </button>
@@ -222,7 +222,7 @@ export function LocationDetailSheet({
               alt={`Foto ${lokasi.nama} di Kampus A UNJ`}
               referrerPolicy="no-referrer"
               loading="lazy"
-              className="w-full h-40 object-cover rounded-2xl border-2 border-[var(--border-card)]"
+              className="w-full h-40 object-cover rounded-2xl border border-[var(--border-subtle)] shadow-[var(--shadow-soft)]"
             />
           </div>
         )}
@@ -280,7 +280,7 @@ export function LocationDetailSheet({
         )}
 
         {/* Informasi dasar */}
-        <div className="space-y-3 rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] p-4 mb-5">
+        <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 mb-5 shadow-[var(--shadow-soft)]">
           <div className="flex items-start gap-2.5 text-sm">
             <Info
               className="w-5 h-5 mt-0.5 text-[var(--teal)] shrink-0"
@@ -358,14 +358,13 @@ export function LocationDetailSheet({
           </div>
 
           {lokasi.bubbleNotes.length === 0 ? (
-            <div className="rounded-2xl border-2 border-dashed border-[var(--border-card)] bg-[var(--bg-canvas)] p-4 text-center space-y-3">
+            <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-5 text-center space-y-3">
               <div className="flex justify-center">
                 <CompanionAvatar
                   companion={companion}
                   outfit={outfit}
                   expression="bingung"
                   size={68}
-                  handDrawn
                   alt="Pendamping terlihat bingung"
                 />
               </div>
@@ -375,7 +374,7 @@ export function LocationDetailSheet({
               <button
                 type="button"
                 onClick={() => onSuggestFacilityInfo(lokasi, 'saran')}
-                className="unj-btn-primary min-h-[44px] px-4 rounded-xl bg-[var(--kuning)] text-[var(--text-on-kuning)] text-[13px] font-bold inline-flex items-center gap-1.5"
+                className="unj-btn-primary min-h-[44px] px-5 rounded-full bg-[var(--kuning)] text-[var(--text-on-kuning)] text-[13px] font-bold inline-flex items-center gap-1.5"
               >
                 <KomaSanMailboxIcon className="w-5 h-5" strokeWidth={2.25} aria-hidden="true" />
                 <span>Kirim info ke Koma-san</span>
@@ -389,10 +388,10 @@ export function LocationDetailSheet({
                     type="button"
                     onClick={() => setNoteCategoryFilter('semua')}
                     aria-pressed={noteCategoryFilter === 'semua'}
-                    className={`min-h-[38px] px-3.5 rounded-xl border-2 border-[var(--border-card)] text-[13px] font-bold whitespace-nowrap shrink-0 transition-colors ${
+                    className={`min-h-[38px] px-4 rounded-full border text-[13px] font-bold whitespace-nowrap shrink-0 transition-colors ${
                       noteCategoryFilter === 'semua'
-                        ? 'bg-[var(--teal)] text-[var(--text-on-teal)]'
-                        : 'bg-[var(--bg-canvas)] text-[var(--text-primary)]'
+                        ? 'border-transparent bg-[var(--teal)] text-[var(--text-on-teal)] shadow-[var(--shadow-soft)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)]'
                     }`}
                   >
                     Semua
@@ -407,8 +406,10 @@ export function LocationDetailSheet({
                         type="button"
                         onClick={() => setNoteCategoryFilter(kat)}
                         aria-pressed={active}
-                        className={`min-h-[38px] px-3.5 rounded-xl border-2 border-[var(--border-card)] text-[13px] font-bold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors ${
-                          active ? meta.badgeBgClass : 'bg-[var(--bg-canvas)] text-[var(--text-primary)]'
+                        className={`min-h-[38px] px-4 rounded-full border text-[13px] font-bold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                          active
+                            ? `border-transparent shadow-[var(--shadow-soft)] ${meta.badgeBgClass}`
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)]'
                         }`}
                       >
                         <Icon className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
@@ -446,7 +447,7 @@ export function LocationDetailSheet({
                           >
                             <div className="flex items-start justify-between gap-2">
                               <span
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg border-2 border-[var(--border-card)] text-[13px] font-bold ${meta.badgeBgClass}`}
+                                className={`inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full border border-[var(--border-subtle)] text-[13px] font-bold ${meta.badgeBgClass}`}
                               >
                                 <Icon className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
                                 <span>{meta.label}</span>
@@ -477,7 +478,7 @@ export function LocationDetailSheet({
                               </span>
                             </div>
 
-                            <p className="font-hand text-xl text-[var(--text-primary)] leading-snug -rotate-[0.5deg]">
+                            <p className="font-display text-lg font-bold text-[var(--text-primary)] leading-snug">
                               {note.teks}
                             </p>
 
@@ -515,7 +516,7 @@ export function LocationDetailSheet({
         <button
           type="button"
           onClick={() => onStartRoute?.(lokasi)}
-          className="unj-btn-primary w-full min-h-[48px] px-4 rounded-2xl bg-[var(--teal)] text-[var(--text-on-teal)] text-sm font-bold flex items-center justify-center gap-2"
+          className="unj-btn-primary w-full min-h-[48px] px-4 rounded-full bg-[var(--teal)] text-[var(--text-on-teal)] text-sm font-bold flex items-center justify-center gap-2"
         >
           <Navigation className="w-5 h-5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
           <span>Antar Aku ke Sini</span>

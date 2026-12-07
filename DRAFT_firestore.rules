@@ -1,0 +1,233 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isEmailVerified() && (
+        request.auth.token.email == 'satriogame12@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptionalBoundedString(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    function isOptionalBoundedId(val) {
+      return val == null || isValidId(val);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidKomaSanCommon(data) {
+      return data.authorUid is string &&
+        isValidId(data.authorUid) &&
+        data.anonim is bool &&
+        isOptionalBoundedString(data.nama, 60) &&
+        isOptionalBoundedString(data.kontak, 80) &&
+        (data.anonim == false || (data.nama == null && data.kontak == null)) &&
+        data.peran in ['mahasiswa', 'pengunjung', 'eksternal'] &&
+        data.kategori in ['saran', 'kritik', 'koreksi', 'ide-fitur', 'fasilitas', 'lainnya'] &&
+        isOptionalBoundedId(data.lokasiId) &&
+        isOptionalBoundedString(data.lokasiTerkait, 120) &&
+        isOptionalBoundedId(data.catatanId) &&
+        data.pesan is string &&
+        data.pesan.size() >= 10 &&
+        data.pesan.size() <= 500 &&
+        (data.rating == null || (data.rating is number && data.rating >= 1 && data.rating <= 5)) &&
+        data.status in ['baru', 'dibaca', 'ditindaklanjuti'] &&
+        isOptionalBoundedString(data.catatanAdmin, 300) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidKomaSanCreate(data) {
+      return data.keys().hasAll([
+          'authorUid', 'nama', 'kontak', 'anonim', 'peran', 'kategori',
+          'lokasiId', 'lokasiTerkait', 'catatanId', 'pesan', 'rating',
+          'status', 'catatanAdmin', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'authorUid', 'nama', 'kontak', 'anonim', 'peran', 'kategori',
+          'lokasiId', 'lokasiTerkait', 'catatanId', 'pesan', 'rating',
+          'status', 'catatanAdmin', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidKomaSanCommon(data) &&
+        data.authorUid == request.auth.uid &&
+        data.status == 'baru' &&
+        data.catatanAdmin == null &&
+        data.createdAt == request.time &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidKomaSanUpdate(data) {
+      return isValidKomaSanCommon(data) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidCalibratedLocation(data) {
+      return data.keys().hasAll(['koordinatVerified', 'updatedAt']) &&
+        data.keys().hasOnly(['lat', 'lng', 'koordinatVerified', 'mapX', 'mapY', 'updatedAt']) &&
+        (!('lat' in data) || data.lat == null || (data.lat is number && data.lat >= -90 && data.lat <= 90)) &&
+        (!('lng' in data) || data.lng == null || (data.lng is number && data.lng >= -180 && data.lng <= 180)) &&
+        data.koordinatVerified is bool &&
+        (!('mapX' in data) || (data.mapX is number && data.mapX >= 0 && data.mapX <= 2000)) &&
+        (!('mapY' in data) || (data.mapY is number && data.mapY >= 0 && data.mapY <= 2000)) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidBubbleNotesDoc(data) {
+      return data.keys().hasAll(['notes', 'updatedAt']) &&
+        data.keys().hasOnly(['notes', 'updatedAt']) &&
+        data.notes is list &&
+        data.notes.size() <= 50 &&
+        (data.notes.size() == 0 || (
+          data.notes[0] is map &&
+          data.notes[0].keys().hasAll(['id', 'kategori', 'teks', 'diverifikasi', 'updatedAt']) &&
+          data.notes[0].teks is string &&
+          data.notes[0].teks.size() <= 120
+        )) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidWalkGraph(data) {
+      return data.keys().hasAll(['nodes', 'edges', 'updatedAt']) &&
+        data.keys().hasOnly(['nodes', 'edges', 'updatedAt']) &&
+        data.nodes is list &&
+        data.nodes.size() >= 1 &&
+        data.nodes.size() <= 300 &&
+        data.nodes[0] is map &&
+        data.nodes[0].id is string &&
+        data.nodes[0].id.size() <= 128 &&
+        data.edges is list &&
+        data.edges.size() <= 600 &&
+        (data.edges.size() == 0 || data.edges[0] is map) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidGpsCampusConfig(data) {
+      return data.keys().hasAll([
+          'centerLat', 'centerLng', 'campusRadiusMeters',
+          'defaultWeakThresholdMeters', 'offRouteThresholdMeters',
+          'arrivalRadiusMeters', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'centerLat', 'centerLng', 'campusRadiusMeters',
+          'defaultWeakThresholdMeters', 'offRouteThresholdMeters',
+          'arrivalRadiusMeters', 'updatedAt'
+        ]) &&
+        data.centerLat is number && data.centerLat >= -90 && data.centerLat <= 90 &&
+        data.centerLng is number && data.centerLng >= -180 && data.centerLng <= 180 &&
+        data.campusRadiusMeters is number && data.campusRadiusMeters >= 200 && data.campusRadiusMeters <= 10000 &&
+        data.defaultWeakThresholdMeters is number && data.defaultWeakThresholdMeters >= 10 && data.defaultWeakThresholdMeters <= 100 &&
+        data.offRouteThresholdMeters is number && data.offRouteThresholdMeters >= 10 && data.offRouteThresholdMeters <= 100 &&
+        data.arrivalRadiusMeters is number && data.arrivalRadiusMeters >= 15 && data.arrivalRadiusMeters <= 50 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    // --- Collection Rules ---
+
+    // Koma-san feedback (PII-isolated: only creator or admin can read/list)
+    match /komasan/{entryId} {
+      allow get: if isValidId(entryId) && isEmailVerified() && (
+        isAdmin() || existing().authorUid == request.auth.uid
+      );
+      allow list: if isEmailVerified() && (
+        isAdmin() || existing().authorUid == request.auth.uid
+      );
+      allow create: if isEmailVerified() && isValidId(entryId) && isValidKomaSanCreate(incoming());
+      allow update: if isEmailVerified() && isValidId(entryId) && isValidKomaSanUpdate(incoming()) && (
+        isAdmin() &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'catatanAdmin', 'updatedAt'])
+      );
+      allow delete: if isEmailVerified() && isValidId(entryId) && isAdmin();
+    }
+
+    // Calibrated campus locations (public map reference, admin write)
+    match /calibrated_locations/{lokasiId} {
+      allow get: if isValidId(lokasiId);
+      allow list: if true;
+      allow create: if isEmailVerified() && isValidId(lokasiId) && isValidCalibratedLocation(incoming()) && isAdmin();
+      allow update: if isEmailVerified() && isValidId(lokasiId) && isValidCalibratedLocation(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['lat', 'lng', 'koordinatVerified', 'mapX', 'mapY', 'updatedAt']);
+      allow delete: if isEmailVerified() && isValidId(lokasiId) && isAdmin();
+    }
+
+    // Facility bubble notes per location (public campus info, admin write)
+    match /bubbleNotes/{lokasiId} {
+      allow get: if isValidId(lokasiId);
+      allow list: if true;
+      allow create: if isEmailVerified() && isValidId(lokasiId) && isValidBubbleNotesDoc(incoming()) && isAdmin();
+      allow update: if isEmailVerified() && isValidId(lokasiId) && isValidBubbleNotesDoc(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt']);
+      allow delete: if isEmailVerified() && isValidId(lokasiId) && isAdmin();
+    }
+
+    // Walk graph configuration (single public doc config/walkGraph, admin write)
+    match /config/{configId} {
+      allow get: if configId == 'walkGraph';
+      allow list: if false;
+      allow create: if configId == 'walkGraph' && isEmailVerified() && isValidWalkGraph(incoming()) && isAdmin();
+      allow update: if configId == 'walkGraph' && isEmailVerified() && isValidWalkGraph(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['nodes', 'edges', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // GPS campus geofence configuration (single public doc konfigurasi/gps, admin write)
+    match /konfigurasi/{configId} {
+      allow get: if configId == 'gps';
+      allow list: if false;
+      allow create: if configId == 'gps' && isEmailVerified() && isValidGpsCampusConfig(incoming()) && isAdmin();
+      allow update: if configId == 'gps' && isEmailVerified() && isValidGpsCampusConfig(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'centerLat', 'centerLng', 'campusRadiusMeters',
+          'defaultWeakThresholdMeters', 'offRouteThresholdMeters',
+          'arrivalRadiusMeters', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Admin role docs (never client-writable)
+    match /admins/{uid} {
+      allow get: if isEmailVerified() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // Startup connection test document
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+  }
+}

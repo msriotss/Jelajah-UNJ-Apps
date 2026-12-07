@@ -3,9 +3,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Nunito Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-hand: "Patrick Hand", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-hand: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
   --color-teal: var(--teal);
   --color-teal-tua: var(--teal-tua);
@@ -26,7 +26,7 @@ body {
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 15px;
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
@@ -37,82 +37,80 @@ h2,
 h3,
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .font-hand {
-  font-family: var(--font-hand);
+  font-family: var(--font-sans);
+  font-weight: 500;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Gaya stiker peta kertas: border 2px solid, sudut membulat, bayangan offset datar */
+/* Permukaan kartu modern: border halus 1px dan bayangan lembut terdifusi */
 .unj-card {
-  border: 2px solid var(--border-card);
-  box-shadow: var(--shadow-sticker);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-soft);
 }
 
 .unj-card-lg {
-  border: 2px solid var(--border-card);
-  box-shadow: var(--shadow-sticker-lg);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
 }
 
+/* Tombol interaktif modern dengan feedback halus & responsif */
 .unj-btn {
-  border: 2px solid var(--border-card);
-  box-shadow: var(--shadow-sticker);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-soft);
   transition:
-    transform 110ms ease,
-    border-bottom-width 110ms ease,
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 140ms ease,
     background-color 140ms ease,
+    border-color 140ms ease,
     color 140ms ease;
 }
 
 .unj-btn:hover:not(:disabled) {
   transform: translateY(-1px);
+  box-shadow: var(--shadow-card);
 }
 
 .unj-btn:active:not(:disabled) {
-  transform: translateY(2px);
+  transform: scale(0.975);
   box-shadow: var(--shadow-sticker-pressed);
 }
 
-/* Tombol utama dengan garis bawah tebal 4px yang memendek jadi 2px saat ditekan */
+/* Tombol aksi utama modern (tanpa garis bawah tebal 4px yang jadul) */
 .unj-btn-primary {
-  border: 2px solid var(--border-card);
-  border-bottom-width: 4px;
-  box-shadow: var(--shadow-sticker);
+  border: 1px solid transparent;
+  box-shadow: 0 6px 18px -4px rgba(19, 78, 43, 0.28), 0 2px 6px -1px rgba(10, 51, 26, 0.14);
   transition:
-    transform 100ms ease,
-    border-bottom-width 100ms ease,
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 140ms ease,
+    filter 140ms ease,
     background-color 140ms ease;
 }
 
-.unj-btn-primary:active:not(:disabled) {
-  border-bottom-width: 2px;
-  transform: translateY(2px);
-  box-shadow: var(--shadow-sticker-pressed);
+.unj-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
+  box-shadow: 0 10px 24px -6px rgba(19, 78, 43, 0.34), 0 3px 8px -2px rgba(10, 51, 26, 0.16);
 }
 
-/* Bingkai jahitan kuning 2px putus-putus untuk kartu hero unggulan */
+.unj-btn-primary:active:not(:disabled) {
+  transform: scale(0.975);
+  box-shadow: 0 3px 10px -2px rgba(19, 78, 43, 0.22);
+}
+
+/* Pastikan kelas lama tidak mendistorsi teks atau ilustrasi */
 .hero-stitched {
   position: relative;
-  --hero-radius: 24px;
 }
 
-.hero-stitched::after {
-  content: "";
-  position: absolute;
-  inset: 7px;
-  border: 2px dashed var(--kuning);
-  border-radius: calc(var(--hero-radius) - 6px);
-  pointer-events: none;
-}
-
-/* Efek tepi gambar tangan: HANYA untuk ilustrasi & judul besar h1 */
 .hand-drawn-wobble {
-  filter: url(#hand-drawn-wobble);
+  filter: none;
 }
 
 button:focus-visible,
@@ -120,7 +118,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid var(--focus-ring);
+  outline: 2.5px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -140,7 +138,7 @@ textarea:focus-visible {
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-2.5px);
+    transform: translateY(-3px);
   }
 }
 

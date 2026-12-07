@@ -68,43 +68,43 @@ function getOutfitColors(
         sleeve: almet.utama,
         collar: almet.kerah,
         list: almet.list,
-        accent: '#FFDB00',
+        accent: '#F4C842',
         inner: TSHIRT_INNER,
-        pants: '#0B3B3E',
-        shoes: '#D9202F',
+        pants: '#0A331A',
+        shoes: '#C92030',
       };
     case 'kaus':
       return {
-        body: '#8CC7D6',
-        sleeve: '#8CC7D6',
-        collar: '#FFDB00',
+        body: '#90C8D4',
+        sleeve: '#90C8D4',
+        collar: '#F4C842',
         list: AVATAR_INK,
-        accent: accentId && accentId !== 'teal' ? accentMeta.swatchHex : '#D9202F',
-        inner: '#FFFBEB',
-        pants: '#0B3B3E',
-        shoes: '#00646A',
+        accent: accentId && accentId !== 'teal' ? accentMeta.swatchHex : '#C92030',
+        inner: '#FAF7ED',
+        pants: '#0A331A',
+        shoes: '#134E2B',
       };
     case 'hoodie':
       return {
-        body: '#FFDB00',
-        sleeve: '#F6E6A8',
-        collar: '#FFFBEB',
+        body: '#F4C842',
+        sleeve: '#F5EFD6',
+        collar: '#FAF7ED',
         list: AVATAR_INK,
-        accent: accentId && accentId !== 'kuning' ? accentMeta.swatchHex : '#00646A',
-        inner: '#F6E6A8',
-        pants: '#0B3B3E',
-        shoes: '#00646A',
+        accent: accentId && accentId !== 'kuning' ? accentMeta.swatchHex : '#134E2B',
+        inner: '#F5EFD6',
+        pants: '#0A331A',
+        shoes: '#134E2B',
       };
     case 'kemeja':
       return {
-        body: '#FFFBEB',
-        sleeve: '#FFF4CF',
+        body: '#FAF7ED',
+        sleeve: '#E2EFE3',
         collar: '#FFFFFF',
         list: AVATAR_INK,
-        accent: accentId ? accentMeta.swatchHex : '#00646A',
-        inner: '#8CC7D6',
-        pants: '#0B3B3E',
-        shoes: '#2F7D4F',
+        accent: accentId ? accentMeta.swatchHex : '#134E2B',
+        inner: '#90C8D4',
+        pants: '#0A331A',
+        shoes: '#2E7D4B',
       };
   }
 }
@@ -261,12 +261,12 @@ function AvatarVectorBody({
   const hairDark = isUno ? '#3F271B' : '#9B6524';
   const skinFill = isUno ? '#FFE2C7' : '#FFE4CC';
   const skinShadow = '#F4C3A0';
-  const irisFill = isUno ? '#4D3324' : '#00646A';
+  const irisFill = isUno ? '#4D3324' : '#134E2B';
   const bgCircle = accentColor
     ? accentMeta.backdropHex
     : isUno
-      ? '#FFF4CF'
-      : '#FFFBEB';
+      ? '#E2EFE3'
+      : '#FAF7ED';
 
   const effExpression: AvatarExpression =
     pose === 'sorak' || pose === 'lompat' ? 'semangat' : expression;
@@ -292,7 +292,7 @@ function AvatarVectorBody({
           />
           <path
             d="M12 85 Q38 72 62 79 T109 78 A54 54 0 0 1 12 85 Z"
-            fill="#7FB487"
+            fill="#79B87E"
           />
           <path
             d="M12 85 Q38 72 62 79 T109 78"
@@ -400,8 +400,8 @@ function AvatarVectorBody({
               strokeWidth="2.6"
               strokeLinejoin="round"
             />
-            <line x1="51" y1="93" x2="49" y2="102" stroke="#FFF4CF" strokeWidth="1.4" opacity="0.45" />
-            <line x1="69" y1="93" x2="71" y2="102" stroke="#FFF4CF" strokeWidth="1.4" opacity="0.45" />
+            <line x1="51" y1="93" x2="49" y2="102" stroke="#E2EFE3" strokeWidth="1.4" opacity="0.45" />
+            <line x1="69" y1="93" x2="71" y2="102" stroke="#E2EFE3" strokeWidth="1.4" opacity="0.45" />
           </>
         )}
 
@@ -472,15 +472,15 @@ function AvatarVectorBody({
                   strokeLinejoin="round"
                 />
                 <line x1="60" y1="85" x2="60" y2="97" stroke={colors.list} strokeWidth="2" />
-                <circle cx="60" cy="89" r="1.4" fill="#FFDB00" stroke={AVATAR_INK} strokeWidth="1" />
-                <circle cx="60" cy="94" r="1.4" fill="#FFDB00" stroke={AVATAR_INK} strokeWidth="1" />
+                <circle cx="60" cy="89" r="1.4" fill="#F4C842" stroke={AVATAR_INK} strokeWidth="1" />
+                <circle cx="60" cy="94" r="1.4" fill="#F4C842" stroke={AVATAR_INK} strokeWidth="1" />
               </>
             )}
 
             {/* Emblem obor kecil UNJ di dada kiri pemakai */}
             <g transform="translate(71.5, 84)">
-              <circle cx="0" cy="0" r="4.2" fill="#FFDB00" stroke={AVATAR_INK} strokeWidth="1.5" />
-              <path d="M0 -2.4 C1.3 -1 1.6 0.4 0 2.1 C-1.6 0.4 -1.3 -1 0 -2.4 Z" fill="#D9202F" />
+              <circle cx="0" cy="0" r="4.2" fill="#F4C842" stroke={AVATAR_INK} strokeWidth="1.5" />
+              <path d="M0 -2.4 C1.3 -1 1.6 0.4 0 2.1 C-1.6 0.4 -1.3 -1 0 -2.4 Z" fill="#C92030" />
             </g>
           </>
         )}
@@ -538,7 +538,7 @@ function AvatarVectorBody({
             <path
               d="M52 73 L60 88 L68 73"
               fill="none"
-              stroke="#D9202F"
+              stroke="#C92030"
               strokeWidth="2.8"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -549,12 +549,12 @@ function AvatarVectorBody({
               width="8"
               height="9.5"
               rx="1.8"
-              fill="#FFFBEB"
+              fill="#FAF7ED"
               stroke={AVATAR_INK}
               strokeWidth="1.7"
             />
-            <rect x="57.6" y="90" width="4.8" height="2.4" fill="#00646A" />
-            <rect x="57.6" y="93.5" width="4.8" height="1.5" fill="#FFDB00" />
+            <rect x="57.6" y="90" width="4.8" height="2.4" fill="#134E2B" />
+            <rect x="57.6" y="93.5" width="4.8" height="1.5" fill="#F4C842" />
           </g>
         )}
 
@@ -563,14 +563,14 @@ function AvatarVectorBody({
           <g transform="translate(60, 90) rotate(-3)">
             <path
               d="M-20 -6 L0 -2 L20 -6 L18 11 L0 14.5 L-18 11 Z"
-              fill="#FFFBEB"
+              fill="#FAF7ED"
               stroke={AVATAR_INK}
               strokeWidth="2.4"
               strokeLinejoin="round"
             />
             <path
               d="M-20 -6 L0 -2 L0 14.5 L-18 11 Z"
-              fill="#FFF4CF"
+              fill="#E2EFE3"
               stroke={AVATAR_INK}
               strokeWidth="1.8"
               strokeLinejoin="round"
@@ -582,8 +582,8 @@ function AvatarVectorBody({
               strokeWidth="1.8"
               strokeLinejoin="round"
             />
-            <line x1="-13" y1="0" x2="-4" y2="2" stroke="#00646A" strokeWidth="1.8" strokeLinecap="round" />
-            <line x1="4" y1="2" x2="13" y2="0" stroke="#00646A" strokeWidth="1.8" strokeLinecap="round" />
+            <line x1="-13" y1="0" x2="-4" y2="2" stroke="#134E2B" strokeWidth="1.8" strokeLinecap="round" />
+            <line x1="4" y1="2" x2="13" y2="0" stroke="#134E2B" strokeWidth="1.8" strokeLinecap="round" />
           </g>
         )}
 
@@ -657,11 +657,11 @@ function AvatarVectorBody({
               />
               {/* Pita kecil merah-kuning khas Jeje (tanpa kilau) */}
               <g transform="translate(60, 14)">
-                <ellipse cx="-10.5" cy="2" rx="4.2" ry="2.2" transform="rotate(-20 -10.5 2)" fill="#2F7D4F" stroke={AVATAR_INK} strokeWidth="1.5" />
-                <ellipse cx="10.5" cy="2" rx="4.2" ry="2.2" transform="rotate(20 10.5 2)" fill="#2F7D4F" stroke={AVATAR_INK} strokeWidth="1.5" />
-                <circle cx="-5" cy="0.5" r="4" fill="#D9202F" stroke={AVATAR_INK} strokeWidth="1.6" />
-                <circle cx="5" cy="0.5" r="4" fill="#FFDB00" stroke={AVATAR_INK} strokeWidth="1.6" />
-                <circle cx="0" cy="-1" r="3.4" fill="#FFFBEB" stroke={AVATAR_INK} strokeWidth="1.5" />
+                <ellipse cx="-10.5" cy="2" rx="4.2" ry="2.2" transform="rotate(-20 -10.5 2)" fill="#2E7D4B" stroke={AVATAR_INK} strokeWidth="1.5" />
+                <ellipse cx="10.5" cy="2" rx="4.2" ry="2.2" transform="rotate(20 10.5 2)" fill="#2E7D4B" stroke={AVATAR_INK} strokeWidth="1.5" />
+                <circle cx="-5" cy="0.5" r="4" fill="#C92030" stroke={AVATAR_INK} strokeWidth="1.6" />
+                <circle cx="5" cy="0.5" r="4" fill="#F4C842" stroke={AVATAR_INK} strokeWidth="1.6" />
+                <circle cx="0" cy="-1" r="3.4" fill="#FAF7ED" stroke={AVATAR_INK} strokeWidth="1.5" />
               </g>
             </>
           )}
@@ -745,10 +745,10 @@ function AvatarVectorBody({
               <text
                 x="87"
                 y="26"
-                fill="#D9202F"
+                fill="#C92030"
                 fontSize="16"
                 fontWeight="700"
-                fontFamily="Poppins, sans-serif"
+                fontFamily="Outfit, Plus Jakarta Sans, sans-serif"
               >
                 ?
               </text>
@@ -761,10 +761,10 @@ function AvatarVectorBody({
               <text
                 x="87"
                 y="27"
-                fill="#00646A"
+                fill="#134E2B"
                 fontSize="14"
                 fontWeight="700"
-                fontFamily="Poppins, sans-serif"
+                fontFamily="Outfit, Plus Jakarta Sans, sans-serif"
               >
                 z
               </text>
@@ -783,7 +783,7 @@ function AvatarVectorBody({
 
           {/* Garis gerak kecil (bukan bintang atau kilau) */}
           {(k.isCheering || pose === 'sapa') && (
-            <g stroke="#00646A" strokeWidth="2.4" strokeLinecap="round">
+            <g stroke="#134E2B" strokeWidth="2.4" strokeLinecap="round">
               <path d="M16 28 L23 31" />
               <path d="M20 20 L25 26" />
             </g>
@@ -838,25 +838,26 @@ export function CompanionAvatar({
               width={bubbleWidth}
               height="40"
               rx="14"
-              fill="#FFFBEB"
+              fill="#FAF7ED"
               stroke={AVATAR_INK}
               strokeWidth="2.6"
             />
             <path
               d="M-8 12 L0 23 L8 12 Z"
-              fill="#FFFBEB"
+              fill="#FAF7ED"
               stroke={AVATAR_INK}
               strokeWidth="2.6"
               strokeLinejoin="round"
             />
-            <line x1="-6.5" y1="12" x2="6.5" y2="12" stroke="#FFFBEB" strokeWidth="4" />
+            <line x1="-6.5" y1="12" x2="6.5" y2="12" stroke="#FAF7ED" strokeWidth="4" />
             <text
               x="0"
               y="-2"
               textAnchor="middle"
               fill={AVATAR_INK}
               fontSize="16"
-              fontFamily="Patrick Hand, Nunito Sans, sans-serif"
+              fontFamily="Plus Jakarta Sans, sans-serif"
+              fontWeight="600"
             >
               {labelText}
             </text>
@@ -894,7 +895,7 @@ export function CompanionAvatar({
   const label = alt ?? `Karakter pendamping ${companion === 'uno' ? 'Uno' : 'Jeje'}`;
   const breatheClass =
     !reducedMotion && pose !== 'jalan' && size >= 64 ? 'chibi-idle-breathe' : '';
-  const wobbleClass = handDrawn ? 'hand-drawn-wobble' : '';
+  const wobbleClass = handDrawn ? '' : '';
 
   const svgNode = (
     <svg
@@ -956,7 +957,7 @@ export function CompanionAvatar({
             animate={{ opacity: [0, 1, 0], y: -28 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.8, ease: 'easeOut' }}
-            className="pointer-events-none absolute -top-3 px-2 py-0.5 rounded-lg bg-[var(--kuning)] border-2 border-[var(--border-card)] text-[#0B3B3E] font-hand text-sm z-20 whitespace-nowrap"
+            className="pointer-events-none absolute -top-3 px-2.5 py-0.5 rounded-full bg-[var(--kuning)] border border-black/10 shadow-md text-[#0A331A] text-xs font-bold z-20 whitespace-nowrap"
           >
             {note.text}
           </motion.span>
@@ -987,12 +988,12 @@ export function buildCompanionMarkerSvg(
   const isUno = companion === 'uno';
   const hairFill = isUno ? '#5A3A28' : '#C98A3A';
   const skinFill = isUno ? '#FFE2C7' : '#FFE4CC';
-  const irisFill = isUno ? '#4D3324' : '#00646A';
+  const irisFill = isUno ? '#4D3324' : '#134E2B';
   const bgCircle = options?.accentColor
     ? accentMeta.backdropHex
     : isUno
-      ? '#FFF4CF'
-      : '#FFFBEB';
+      ? '#E2EFE3'
+      : '#FAF7ED';
   const size = options?.size ?? 44;
   const pose = options?.pose ?? 'diam';
   const flipTransform =
@@ -1016,7 +1017,7 @@ export function buildCompanionMarkerSvg(
       ${
         isUno
           ? `<path d="M29 44 C28 21 43 13 60 13 C77 13 92 21 91 44 C86 35 80 31 74 34 C71 27 64 26 59 33 C53 26 45 27 41 34 C36 31 32 36 29 44 Z" fill="${hairFill}" stroke="${AVATAR_INK}" stroke-width="2.8"/>`
-          : `<path d="M28.5 46 C28.5 21 43 13 60 13 C77 13 91.5 21 91.5 46 C87 38 83 34 78 36 L75 30 L70 34 L63 30 L57 34 L50 30 L45 34 L41 36 C36 34 33 38 28.5 46 Z" fill="${hairFill}" stroke="${AVATAR_INK}" stroke-width="2.8"/><circle cx="55" cy="14" r="3.8" fill="#D9202F" stroke="${AVATAR_INK}" stroke-width="1.5"/><circle cx="65" cy="14" r="3.8" fill="#FFDB00" stroke="${AVATAR_INK}" stroke-width="1.5"/>`
+          : `<path d="M28.5 46 C28.5 21 43 13 60 13 C77 13 91.5 21 91.5 46 C87 38 83 34 78 36 L75 30 L70 34 L63 30 L57 34 L50 30 L45 34 L41 36 C36 34 33 38 28.5 46 Z" fill="${hairFill}" stroke="${AVATAR_INK}" stroke-width="2.8"/><circle cx="55" cy="14" r="3.8" fill="#C92030" stroke="${AVATAR_INK}" stroke-width="1.5"/><circle cx="65" cy="14" r="3.8" fill="#F4C842" stroke="${AVATAR_INK}" stroke-width="1.5"/>`
       }
       <ellipse cx="41" cy="54" rx="5" ry="2.6" fill="${CHEEK_FILL}" opacity="0.72"/>
       <ellipse cx="79" cy="54" rx="5" ry="2.6" fill="${CHEEK_FILL}" opacity="0.72"/>

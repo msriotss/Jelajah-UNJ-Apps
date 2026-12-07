@@ -64,19 +64,19 @@ interface RealMapProps {
 }
 
 function getMarkerColor(kategori: Kategori, isSelected: boolean): string {
-  if (isSelected) return '#D9202F';
+  if (isSelected) return '#C92030';
   switch (kategori) {
     case 'gedung':
-      return '#00646A';
+      return '#134E2B';
     case 'fnb':
-      return '#FFDB00';
+      return '#F4C842';
     case 'fasilitas':
-      return '#2F7D4F';
+      return '#2E7D4B';
   }
 }
 
 function getCategoryIconSvg(kategori: Kategori, isYellowBg: boolean): string {
-  const strokeColor = isYellowBg ? '#0B3B3E' : '#FFFDF5';
+  const strokeColor = isYellowBg ? '#0A331A' : '#FFFDF8';
   switch (kategori) {
     case 'gedung':
       return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${strokeColor}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 22v-4h4v4"/></svg>`;
@@ -104,12 +104,14 @@ function createColoredDivIcon(
   showZoomLabel: boolean,
 ): L.DivIcon {
   const size = isSelected ? 34 : 28;
-  const ringBorder = lokasi.koordinatVerified ? '2.5px solid #0B3B3E' : '2.5px dashed #0B3B3E';
+  const ringBorder = lokasi.koordinatVerified
+    ? '2px solid rgba(10, 51, 26, 0.85)'
+    : '2px dashed rgba(10, 51, 26, 0.75)';
   const opacity = isVisible || isSelected ? 1 : 0.35;
   const isYellowBg = !isSelected && lokasi.kategori === 'fnb';
   const labelHtml =
     showZoomLabel || isSelected
-      ? `<div style="position:absolute;top:-28px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#FFF4CF;color:#0B3B3E;border:2px solid #0B3B3E;font-size:13px;font-weight:700;padding:1px 8px;border-radius:10px;box-shadow:0 3px 0 rgba(11,59,62,0.18);pointer-events:none;">${escapeHtml(
+      ? `<div style="position:absolute;top:-30px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#FFFDF8;color:#0A331A;border:1px solid rgba(19,78,43,0.16);font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:700;padding:2px 10px;border-radius:9999px;box-shadow:0 4px 12px rgba(10,51,26,0.12);pointer-events:none;">${escapeHtml(
           lokasi.nama,
         )}</div>`
       : '';
@@ -120,7 +122,7 @@ function createColoredDivIcon(
     iconAnchor: [size / 2, size / 2],
     html: `<div style="position:relative;width:${size}px;height:${size}px;opacity:${opacity};">
       ${labelHtml}
-      <div style="width:${size}px;height:${size}px;border-radius:9999px;background:${color};border:${ringBorder};box-shadow:0 3px 0 rgba(11,59,62,0.22);display:flex;align-items:center;justify-content:center;">
+      <div style="width:${size}px;height:${size}px;border-radius:9999px;background:${color};border:${ringBorder};box-shadow:0 4px 10px rgba(10,51,26,0.22);display:flex;align-items:center;justify-content:center;">
         ${getCategoryIconSvg(lokasi.kategori, isYellowBg)}
       </div>
     </div>`,
@@ -147,7 +149,7 @@ function createCompanionDivIcon(
     almetOpenMode,
   });
   const bubbleHtml = speechText
-    ? `<div style="position:absolute;bottom:48px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#FFF4CF;color:#0B3B3E;border:2px solid #0B3B3E;font-family:'Patrick Hand',cursive;font-size:14px;font-weight:400;padding:2px 10px;border-radius:12px;box-shadow:0 3px 0 rgba(11,59,62,0.18);pointer-events:none;">${escapeHtml(
+    ? `<div style="position:absolute;bottom:48px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#FFFDF8;color:#0A331A;border:1px solid rgba(19,78,43,0.18);font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:700;padding:3px 11px;border-radius:9999px;box-shadow:0 6px 18px rgba(10,51,26,0.14);pointer-events:none;">${escapeHtml(
         speechText.slice(0, 36),
       )}</div>`
     : '';
@@ -387,7 +389,7 @@ export function RealMap({
     reducedMotion,
   ]);
 
-  // Render rute jalan kaki (#D9202F dashed 6px + pin awal & tujuan)
+  // Render rute jalan kaki (#C92030 dashed 6px + pin awal & tujuan)
   useEffect(() => {
     const routeLayer = routeLayerRef.current;
     const map = mapRef.current;
@@ -409,7 +411,7 @@ export function RealMap({
     }).addTo(routeLayer);
 
     const mainLine = L.polyline(latLngTuple, {
-      color: '#D9202F',
+      color: '#C92030',
       weight: 6,
       opacity: 0.96,
       dashArray: '14, 8',
@@ -421,18 +423,18 @@ export function RealMap({
     const startCoord = routeStartLatLng ?? routeLatLngPoints[0];
     L.circleMarker([startCoord.lat, startCoord.lng], {
       radius: 8,
-      color: '#0B3B3E',
+      color: '#0A331A',
       weight: 2.5,
-      fillColor: '#00646A',
+      fillColor: '#134E2B',
       fillOpacity: 1,
     }).addTo(routeLayer);
 
     const endCoord = routeLatLngPoints[routeLatLngPoints.length - 1];
     L.circleMarker([endCoord.lat, endCoord.lng], {
       radius: 9,
-      color: '#0B3B3E',
+      color: '#0A331A',
       weight: 2.5,
-      fillColor: '#D9202F',
+      fillColor: '#C92030',
       fillOpacity: 1,
     }).addTo(routeLayer);
 
@@ -463,9 +465,9 @@ export function RealMap({
       if (!gpsCircleRef.current) {
         gpsCircleRef.current = L.circle([gpsPosition.lat, gpsPosition.lng], {
           radius: gpsPosition.accuracy,
-          color: '#00646A',
+          color: '#134E2B',
           weight: 2,
-          fillColor: '#00646A',
+          fillColor: '#134E2B',
           fillOpacity: 0.13,
         }).addTo(map);
       } else {
@@ -604,7 +606,7 @@ export function RealMap({
   return (
     <div className="space-y-2.5">
       {!hasAnyCalibrated && !calibrationMode && !tapPickMode && (
-        <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--kuning)] px-3.5 py-2.5 text-[13px] font-bold text-[#0B3B3E]">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--kuning)] px-3.5 py-2.5 text-[13px] font-bold text-[#0A331A] shadow-[var(--shadow-soft)]">
           Titik peta nyata belum dikalibrasi. Admin bisa mengisinya di Info &gt; Admin atau langsung
           pada tab Peta saat mode Admin aktif.
         </div>
@@ -616,7 +618,7 @@ export function RealMap({
         }`}
       >
         {tapPickMode && (
-          <div className="absolute top-2.5 left-12 right-2.5 z-[500] rounded-xl border-2 border-[var(--border-card)] bg-[var(--kuning)] px-3 py-2 text-[13px] font-bold text-[#0B3B3E] text-center">
+          <div className="absolute top-2.5 left-12 right-2.5 z-[500] rounded-2xl border border-[var(--border-subtle)] bg-[var(--kuning)] px-3 py-2 text-[13px] font-bold text-[#0A331A] text-center shadow-[var(--shadow-card)]">
             {simulatePickMode
               ? 'Ketuk lokasi di Peta Nyata untuk titik awal simulasi GPS'
               : 'Ketuk lokasi di Peta Nyata untuk menentukan titik awalmu'}
@@ -624,13 +626,13 @@ export function RealMap({
         )}
 
         {!tapPickMode && isLostSignal && gpsPosition && (
-          <div className="absolute top-2.5 left-12 right-2.5 z-[500] rounded-xl border-2 border-[var(--border-card)] bg-[var(--merah)] px-3 py-2 text-[13px] font-bold text-[var(--text-on-merah)] text-center">
+          <div className="absolute top-2.5 left-12 right-2.5 z-[500] rounded-2xl border border-[var(--border-subtle)] bg-[var(--merah)] px-3 py-2 text-[13px] font-bold text-[var(--text-on-merah)] text-center shadow-[var(--shadow-card)]">
             Sinyalnya hilang, aku tunggu ya
           </div>
         )}
 
         {!tapPickMode && !isLostSignal && isWeakSignal && gpsPosition && (
-          <div className="absolute top-2.5 left-12 right-2.5 z-[500] rounded-xl border-2 border-[var(--border-card)] bg-[var(--kuning)] px-3 py-2 text-[13px] font-bold text-[#0B3B3E] text-center">
+          <div className="absolute top-2.5 left-12 right-2.5 z-[500] rounded-2xl border border-[var(--border-subtle)] bg-[var(--kuning)] px-3 py-2 text-[13px] font-bold text-[#0A331A] text-center shadow-[var(--shadow-card)]">
             Sinyal GPS lemah (akurasi {Math.round(gpsPosition.accuracy)} m) — animasi jalan
             otomatis dijeda
           </div>
@@ -678,7 +680,7 @@ export function RealMap({
 
       {/* Daftar kecil lokasi yang belum punya titik di peta nyata */}
       {!calibrationMode && uncalibratedLocations.length > 0 && (
-        <div className="rounded-2xl border-2 border-[var(--border-card)] bg-[var(--bg-surface)] px-3.5 py-2.5">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 shadow-[var(--shadow-soft)]">
           <button
             type="button"
             onClick={() => setUncalibratedListOpen((prev) => !prev)}
@@ -699,16 +701,16 @@ export function RealMap({
           </button>
 
           {uncalibratedListOpen && (
-            <div className="mt-2 flex flex-wrap gap-1.5 pt-2 border-t-2 border-[var(--border-muted)]">
+            <div className="mt-2 flex flex-wrap gap-1.5 pt-2 border-t border-[var(--border-subtle)]">
               {uncalibratedLocations.map((lok) => (
                 <button
                   key={lok.id}
                   type="button"
                   onClick={() => onSelectLokasi?.(lok)}
-                  className={`min-h-[36px] px-3 rounded-xl border-2 text-[13px] font-bold transition-colors ${
+                  className={`min-h-[36px] px-3.5 rounded-full border text-[13px] font-bold transition-colors ${
                     lok.id === selectedLokasiId
-                      ? 'border-[var(--border-card)] bg-[var(--kuning)] text-[#0B3B3E]'
-                      : 'border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-soft)]'
+                      ? 'border-transparent bg-[var(--kuning)] text-[#0A331A] shadow-[var(--shadow-soft)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-soft)]'
                   }`}
                 >
                   {lok.nama}
