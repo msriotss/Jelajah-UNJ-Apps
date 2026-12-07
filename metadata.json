@@ -1,0 +1,6 @@
+{
+  "name": "Jelajah UNJ",
+  "description": "Cari gedung jadi lebih seru bareng Uno & Jeje",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,155 @@
+{
+  "nodes": [
+    { "id": "n-pemuda-215", "x": 215, "y": 288, "mapX": 215, "mapY": 288, "lat": null, "lng": null },
+    { "id": "n-pemuda-408", "x": 408, "y": 288, "mapX": 408, "mapY": 288, "lat": null, "lng": null },
+    { "id": "n-pemuda-556", "x": 556, "y": 288, "mapX": 556, "mapY": 288, "lat": null, "lng": null },
+    { "id": "n-pemuda-760", "x": 760, "y": 288, "mapX": 760, "mapY": 288, "lat": null, "lng": null },
+    { "id": "n-pemuda-halte", "x": 940, "y": 288, "mapX": 940, "mapY": 288, "lat": null, "lng": null },
+
+    { "id": "n-north-155", "x": 155, "y": 445, "mapX": 155, "mapY": 445, "lat": null, "lng": null },
+    { "id": "n-north-215", "x": 215, "y": 445, "mapX": 215, "mapY": 445, "lat": null, "lng": null },
+    { "id": "n-north-277", "x": 277, "y": 445, "mapX": 277, "mapY": 445, "lat": null, "lng": null },
+    { "id": "n-north-360", "x": 360, "y": 445, "mapX": 360, "mapY": 445, "lat": null, "lng": null },
+    { "id": "n-north-408", "x": 408, "y": 445, "mapX": 408, "mapY": 445, "lat": null, "lng": null },
+    { "id": "n-north-477", "x": 477, "y": 445, "mapX": 477, "mapY": 445, "lat": null, "lng": null },
+    { "id": "n-north-556", "x": 556, "y": 445, "mapX": 556, "mapY": 445, "lat": null, "lng": null },
+
+    { "id": "n-midn-556", "x": 556, "y": 490, "mapX": 556, "mapY": 490, "lat": null, "lng": null },
+    { "id": "n-midn-572", "x": 572, "y": 490, "mapX": 572, "mapY": 490, "lat": null, "lng": null },
+    { "id": "n-midn-746", "x": 746, "y": 490, "mapX": 746, "mapY": 490, "lat": null, "lng": null },
+    { "id": "n-midn-826", "x": 826, "y": 490, "mapX": 826, "mapY": 490, "lat": null, "lng": null },
+    { "id": "n-midn-925", "x": 925, "y": 490, "mapX": 925, "mapY": 490, "lat": null, "lng": null },
+
+    { "id": "n-west-535", "x": 215, "y": 535, "mapX": 215, "mapY": 535, "lat": null, "lng": null },
+    { "id": "n-west-738", "x": 215, "y": 738, "mapX": 215, "mapY": 738, "lat": null, "lng": null },
+    { "id": "n-west-775", "x": 215, "y": 775, "mapX": 215, "mapY": 775, "lat": null, "lng": null },
+    { "id": "n-west-870", "x": 215, "y": 870, "mapX": 215, "mapY": 870, "lat": null, "lng": null },
+    { "id": "n-west-935", "x": 215, "y": 935, "mapX": 215, "mapY": 935, "lat": null, "lng": null },
+    { "id": "n-west-1010", "x": 215, "y": 1010, "mapX": 215, "mapY": 1010, "lat": null, "lng": null },
+
+    { "id": "n-mw-535", "x": 408, "y": 535, "mapX": 408, "mapY": 535, "lat": null, "lng": null },
+    { "id": "n-mw-605", "x": 408, "y": 605, "mapX": 408, "mapY": 605, "lat": null, "lng": null },
+    { "id": "n-mw-660", "x": 408, "y": 660, "mapX": 408, "mapY": 660, "lat": null, "lng": null },
+    { "id": "n-mw-680", "x": 408, "y": 680, "mapX": 408, "mapY": 680, "lat": null, "lng": null },
+    { "id": "n-mw-738", "x": 408, "y": 738, "mapX": 408, "mapY": 738, "lat": null, "lng": null },
+
+    { "id": "n-plaza-446", "x": 446, "y": 688, "mapX": 446, "mapY": 688, "lat": null, "lng": null },
+    { "id": "n-plaza-mid", "x": 491, "y": 702, "mapX": 491, "mapY": 702, "lat": null, "lng": null },
+    { "id": "n-plaza-536", "x": 536, "y": 688, "mapX": 536, "mapY": 688, "lat": null, "lng": null },
+
+    { "id": "n-me-541", "x": 572, "y": 541, "mapX": 572, "mapY": 541, "lat": null, "lng": null },
+    { "id": "n-me-611", "x": 572, "y": 611, "mapX": 572, "mapY": 611, "lat": null, "lng": null },
+    { "id": "n-me-660", "x": 572, "y": 660, "mapX": 572, "mapY": 660, "lat": null, "lng": null },
+    { "id": "n-me-682", "x": 572, "y": 682, "mapX": 572, "mapY": 682, "lat": null, "lng": null },
+    { "id": "n-me-738", "x": 572, "y": 738, "mapX": 572, "mapY": 738, "lat": null, "lng": null },
+
+    { "id": "n-mid-532", "x": 532, "y": 738, "mapX": 532, "mapY": 738, "lat": null, "lng": null },
+    { "id": "n-mid-623", "x": 623, "y": 738, "mapX": 623, "mapY": 738, "lat": null, "lng": null },
+    { "id": "n-mid-709", "x": 709, "y": 738, "mapX": 709, "mapY": 738, "lat": null, "lng": null },
+    { "id": "n-mid-746", "x": 746, "y": 738, "mapX": 746, "mapY": 738, "lat": null, "lng": null },
+    { "id": "n-mid-772", "x": 772, "y": 738, "mapX": 772, "mapY": 738, "lat": null, "lng": null },
+
+    { "id": "n-e-535", "x": 746, "y": 535, "mapX": 746, "mapY": 535, "lat": null, "lng": null },
+    { "id": "n-khd-555", "x": 925, "y": 555, "mapX": 925, "mapY": 555, "lat": null, "lng": null },
+
+    { "id": "n-south-347", "x": 347, "y": 935, "mapX": 347, "mapY": 935, "lat": null, "lng": null },
+    { "id": "n-south-408", "x": 408, "y": 935, "mapX": 408, "mapY": 935, "lat": null, "lng": null },
+    { "id": "n-south-485", "x": 485, "y": 935, "mapX": 485, "mapY": 935, "lat": null, "lng": null },
+    { "id": "n-south-532", "x": 532, "y": 935, "mapX": 532, "mapY": 935, "lat": null, "lng": null },
+    { "id": "n-south-592", "x": 592, "y": 935, "mapX": 592, "mapY": 935, "lat": null, "lng": null },
+    { "id": "n-south-712", "x": 712, "y": 935, "mapX": 712, "mapY": 935, "lat": null, "lng": null },
+    { "id": "n-south-772", "x": 772, "y": 935, "mapX": 772, "mapY": 935, "lat": null, "lng": null },
+
+    { "id": "n-se-1013", "x": 485, "y": 1013, "mapX": 485, "mapY": 1013, "lat": null, "lng": null },
+    { "id": "n-se-1090", "x": 485, "y": 1090, "mapX": 485, "mapY": 1090, "lat": null, "lng": null },
+    { "id": "n-sc-1050", "x": 532, "y": 1050, "mapX": 532, "mapY": 1050, "lat": null, "lng": null },
+
+    { "id": "n-raw-215", "x": 215, "y": 1198, "mapX": 215, "mapY": 1198, "lat": null, "lng": null },
+    { "id": "n-raw-485", "x": 485, "y": 1198, "mapX": 485, "mapY": 1198, "lat": null, "lng": null },
+    { "id": "n-raw-532", "x": 532, "y": 1198, "mapX": 532, "mapY": 1198, "lat": null, "lng": null },
+    { "id": "n-raw-772", "x": 772, "y": 1198, "mapX": 772, "mapY": 1198, "lat": null, "lng": null }
+  ],
+  "edges": [
+    { "from": "n-pemuda-215", "to": "n-pemuda-408", "jarakMeter": null },
+    { "from": "n-pemuda-408", "to": "n-pemuda-556", "jarakMeter": null },
+    { "from": "n-pemuda-556", "to": "n-pemuda-760", "jarakMeter": null },
+    { "from": "n-pemuda-760", "to": "n-pemuda-halte", "jarakMeter": null },
+
+    { "from": "n-pemuda-408", "to": "n-north-408", "jarakMeter": null },
+    { "from": "n-pemuda-556", "to": "n-north-556", "jarakMeter": null },
+
+    { "from": "n-north-155", "to": "n-north-215", "jarakMeter": null },
+    { "from": "n-north-215", "to": "n-north-277", "jarakMeter": null },
+    { "from": "n-north-277", "to": "n-north-360", "jarakMeter": null },
+    { "from": "n-north-360", "to": "n-north-408", "jarakMeter": null },
+    { "from": "n-north-408", "to": "n-north-477", "jarakMeter": null },
+    { "from": "n-north-477", "to": "n-north-556", "jarakMeter": null },
+
+    { "from": "n-north-556", "to": "n-midn-556", "jarakMeter": null },
+    { "from": "n-midn-556", "to": "n-midn-572", "jarakMeter": null },
+    { "from": "n-midn-572", "to": "n-midn-746", "jarakMeter": null },
+    { "from": "n-midn-746", "to": "n-midn-826", "jarakMeter": null },
+    { "from": "n-midn-826", "to": "n-midn-925", "jarakMeter": null },
+
+    { "from": "n-north-215", "to": "n-west-535", "jarakMeter": null },
+    { "from": "n-west-535", "to": "n-west-738", "jarakMeter": null },
+    { "from": "n-west-738", "to": "n-west-775", "jarakMeter": null },
+    { "from": "n-west-775", "to": "n-west-870", "jarakMeter": null },
+    { "from": "n-west-870", "to": "n-west-935", "jarakMeter": null },
+    { "from": "n-west-935", "to": "n-west-1010", "jarakMeter": null },
+    { "from": "n-west-1010", "to": "n-raw-215", "jarakMeter": null },
+
+    { "from": "n-north-408", "to": "n-mw-535", "jarakMeter": null },
+    { "from": "n-mw-535", "to": "n-mw-605", "jarakMeter": null },
+    { "from": "n-mw-605", "to": "n-mw-660", "jarakMeter": null },
+    { "from": "n-mw-660", "to": "n-mw-680", "jarakMeter": null },
+    { "from": "n-mw-680", "to": "n-mw-738", "jarakMeter": null },
+    { "from": "n-mw-738", "to": "n-south-408", "jarakMeter": null },
+
+    { "from": "n-mw-660", "to": "n-plaza-446", "jarakMeter": null },
+    { "from": "n-plaza-446", "to": "n-plaza-mid", "jarakMeter": null },
+    { "from": "n-plaza-mid", "to": "n-plaza-536", "jarakMeter": null },
+    { "from": "n-plaza-536", "to": "n-me-660", "jarakMeter": null },
+
+    { "from": "n-midn-572", "to": "n-me-541", "jarakMeter": null },
+    { "from": "n-me-541", "to": "n-me-611", "jarakMeter": null },
+    { "from": "n-me-611", "to": "n-me-660", "jarakMeter": null },
+    { "from": "n-me-660", "to": "n-me-682", "jarakMeter": null },
+    { "from": "n-me-682", "to": "n-me-738", "jarakMeter": null },
+
+    { "from": "n-west-738", "to": "n-mw-738", "jarakMeter": null },
+    { "from": "n-mw-738", "to": "n-mid-532", "jarakMeter": null },
+    { "from": "n-mid-532", "to": "n-me-738", "jarakMeter": null },
+    { "from": "n-me-738", "to": "n-mid-623", "jarakMeter": null },
+    { "from": "n-mid-623", "to": "n-mid-709", "jarakMeter": null },
+    { "from": "n-mid-709", "to": "n-mid-746", "jarakMeter": null },
+    { "from": "n-mid-746", "to": "n-mid-772", "jarakMeter": null },
+
+    { "from": "n-midn-746", "to": "n-e-535", "jarakMeter": null },
+    { "from": "n-e-535", "to": "n-mid-746", "jarakMeter": null },
+    { "from": "n-midn-925", "to": "n-khd-555", "jarakMeter": null },
+
+    { "from": "n-mid-772", "to": "n-south-772", "jarakMeter": null },
+    { "from": "n-south-772", "to": "n-raw-772", "jarakMeter": null },
+
+    { "from": "n-mid-532", "to": "n-south-532", "jarakMeter": null },
+    { "from": "n-south-532", "to": "n-sc-1050", "jarakMeter": null },
+    { "from": "n-sc-1050", "to": "n-raw-532", "jarakMeter": null },
+
+    { "from": "n-west-935", "to": "n-south-347", "jarakMeter": null },
+    { "from": "n-south-347", "to": "n-south-408", "jarakMeter": null },
+    { "from": "n-south-408", "to": "n-south-485", "jarakMeter": null },
+    { "from": "n-south-485", "to": "n-south-532", "jarakMeter": null },
+    { "from": "n-south-532", "to": "n-south-592", "jarakMeter": null },
+    { "from": "n-south-592", "to": "n-south-712", "jarakMeter": null },
+    { "from": "n-south-712", "to": "n-south-772", "jarakMeter": null },
+
+    { "from": "n-south-485", "to": "n-se-1013", "jarakMeter": null },
+    { "from": "n-se-1013", "to": "n-se-1090", "jarakMeter": null },
+    { "from": "n-se-1090", "to": "n-raw-485", "jarakMeter": null },
+
+    { "from": "n-raw-215", "to": "n-raw-485", "jarakMeter": null },
+    { "from": "n-raw-485", "to": "n-raw-532", "jarakMeter": null },
+    { "from": "n-raw-532", "to": "n-raw-772", "jarakMeter": null }
+  ]
+}
