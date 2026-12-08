@@ -35,15 +35,15 @@ test('setiap entranceNode yang terisi di locations.json merujuk ke simpul graf y
   }
 });
 
-test('perhitungan rute peta ilustrasi mengikuti jalan graf dari Halte ke SFD Tower A', () => {
-  const halte = locations.find((l) => l.id === 'halte-unj-rawamangun');
-  const sfdA = locations.find((l) => l.id === 'sfd-tower-a-ft');
-  assert.ok(halte && sfdA);
+test('perhitungan rute peta denah mengikuti graf dari FIP menuju Gedung FT', () => {
+  const fip = locations.find((l) => l.id === 'fip');
+  const gdFt = locations.find((l) => l.id === 'gd-ft');
+  assert.ok(fip && gdFt);
 
   const route = computeIllustratedRoute(
     walkGraph,
-    { x: halte.mapX, y: halte.mapY },
-    sfdA,
+    { x: fip.mapX, y: fip.mapY },
+    gdFt,
     null,
   );
   assert.equal(route.ok, true);
@@ -52,12 +52,43 @@ test('perhitungan rute peta ilustrasi mengikuti jalan graf dari Halte ke SFD Tow
   assert.ok(route.distanceMapUnits > 100);
 });
 
-test('lokasi dengan entranceNode null jujur mengembalikan error rute belum lengkap', () => {
-  const gedungK = locations.find((l) => l.id === 'gedung-k');
-  assert.ok(gedungK);
-  assert.equal(gedungK.entranceNode, null);
+test('Aula Latif terhubung penuh ke jalur jalan kaki di seluruh sisinya', () => {
+  const fip = locations.find((l) => l.id === 'fip');
+  const rektorat = locations.find((l) => l.id === 'rektorat');
+  const aulaLatif = locations.find((l) => l.id === 'aula-latif');
+  assert.ok(fip && rektorat && aulaLatif);
 
-  const route = computeIllustratedRoute(walkGraph, { x: 408, y: 445 }, gedungK, null);
+  const routeFromFip = computeIllustratedRoute(
+    walkGraph,
+    { x: fip.mapX, y: fip.mapY },
+    aulaLatif,
+    null,
+  );
+  assert.equal(routeFromFip.ok, true);
+  assert.equal(routeFromFip.source, 'campus-graph');
+
+  const routeAroundLatif = findShortestGraphPath(walkGraph, 'n-latif-nw', 'n-east-762');
+  assert.ok(routeAroundLatif && routeAroundLatif.length >= 3);
+
+  const routeFromRektorat = computeIllustratedRoute(
+    walkGraph,
+    { x: rektorat.mapX, y: rektorat.mapY },
+    aulaLatif,
+    null,
+  );
+  assert.equal(routeFromRektorat.ok, true);
+});
+
+test('lokasi dengan entranceNode null jujur mengembalikan error rute belum lengkap', () => {
+  const fip = locations.find((l) => l.id === 'fip');
+  assert.ok(fip);
+  const lokasiTanpaJalur: Lokasi = {
+    ...fip,
+    id: 'uji-tanpa-jalur',
+    entranceNode: null,
+  };
+
+  const route = computeIllustratedRoute(walkGraph, { x: 300, y: 500 }, lokasiTanpaJalur, null);
   assert.equal(route.ok, false);
   assert.equal(route.points.length, 0);
   assert.ok(route.errorMessage?.includes('belum lengkap'));
@@ -96,15 +127,14 @@ test('transformasi affine menolak kurang dari 3 titik atau titik segaris dan men
   assert.equal(uncalibrated.matrix, null);
   assert.equal(uncalibrated.validation.valid, false);
 
-  // Buat 3 titik kolinear -> wajib ditolak
   const collinearLocs = locations.map((l, idx) => {
     if (idx < 3) {
       return {
         ...l,
         lat: -6.194 + idx * 0.001,
         lng: 106.878 + idx * 0.001,
-        mapX: 200 + idx * 100,
-        mapY: 400 + idx * 100,
+        mapX: 150 + idx * 100,
+        mapY: 300 + idx * 100,
         koordinatVerified: true,
       };
     }
@@ -112,16 +142,15 @@ test('transformasi affine menolak kurang dari 3 titik atau titik segaris dan men
   });
   assert.equal(computeAffineTransform(collinearLocs).matrix, null);
 
-  // Buat 3 titik non-kolinear terverifikasi -> valid dan akurat
   const validLocs = locations.map((l, idx) => {
     if (idx === 0) {
-      return { ...l, lat: -6.193, lng: 106.877, mapX: 200, mapY: 300, koordinatVerified: true };
+      return { ...l, lat: -6.193, lng: 106.877, mapX: 150, mapY: 200, koordinatVerified: true };
     }
     if (idx === 1) {
-      return { ...l, lat: -6.193, lng: 106.881, mapX: 900, mapY: 300, koordinatVerified: true };
+      return { ...l, lat: -6.193, lng: 106.881, mapX: 650, mapY: 200, koordinatVerified: true };
     }
     if (idx === 2) {
-      return { ...l, lat: -6.197, lng: 106.877, mapX: 200, mapY: 1100, koordinatVerified: true };
+      return { ...l, lat: -6.197, lng: 106.877, mapX: 150, mapY: 850, koordinatVerified: true };
     }
     return l;
   });
@@ -133,10 +162,9 @@ test('transformasi affine menolak kurang dari 3 titik atau titik segaris dan men
 
   const projected = latLngToMapXY(-6.195, 106.879, matrix);
   assert.equal(projected.clamped, false);
-  assert.ok(Math.abs(projected.x - 550) < 2);
-  assert.ok(Math.abs(projected.y - 700) < 2);
+  assert.ok(Math.abs(projected.x - 400) < 2);
+  assert.ok(Math.abs(projected.y - 525) < 2);
 
-  // Uji clamp di luar batas peta
   const outside = latLngToMapXY(-6.18, 106.92, matrix);
   assert.equal(outside.clamped, true);
 });

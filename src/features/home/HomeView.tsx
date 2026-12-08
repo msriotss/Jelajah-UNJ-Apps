@@ -105,31 +105,31 @@ const RECOMMENDATION_SLOTS: {
   layoutClass: string;
 }[] = [
   {
-    id: 'perpustakaan-unj',
+    id: 'upt-perpustakaan',
     icon: BookOpen,
     iconBadgeClass: 'bg-[var(--kuning)] text-[var(--text-on-kuning)]',
     layoutClass: 'min-w-[220px] sm:min-w-0 lg:col-span-4',
   },
   {
-    id: 'gedung-rektorat',
+    id: 'rektorat',
     icon: Landmark,
     iconBadgeClass: 'bg-[var(--teal)] text-[var(--text-on-teal)]',
     layoutClass: 'min-w-[220px] sm:min-w-0 lg:col-span-4',
   },
   {
-    id: 'sfd-tower-a-ft',
+    id: 'gd-dewi-sartika',
     icon: Building2,
     iconBadgeClass: 'bg-[var(--hijau)] text-[var(--text-on-hijau)]',
     layoutClass: 'min-w-[220px] sm:min-w-0 lg:col-span-4',
   },
   {
-    id: 'plaza-unj',
+    id: 'fmipa',
     icon: Trees,
     iconBadgeClass: 'bg-[var(--taman)] text-[#0A331A]',
     layoutClass: 'min-w-[220px] sm:min-w-0 lg:col-span-6',
   },
   {
-    id: 'teater-terbuka',
+    id: 'aula-latif',
     icon: Compass,
     iconBadgeClass: 'bg-[var(--merah)] text-[var(--text-on-merah)]',
     layoutClass: 'min-w-[220px] sm:min-w-0 sm:col-span-2 lg:col-span-6',
@@ -137,11 +137,12 @@ const RECOMMENDATION_SLOTS: {
 ];
 
 const MINI_MAP_SPOTS = [
-  { id: 'sfd-tower-a-ft', shortLabel: 'FT / SFD', x: 108, y: 62, fill: '#E7B98A' },
-  { id: 'gedung-rektorat', shortLabel: 'Rektorat', x: 192, y: 112, fill: '#F5EFD6' },
-  { id: 'perpustakaan-unj', shortLabel: 'Perpustakaan', x: 266, y: 74, fill: '#DDD2BD' },
-  { id: 'gedung-daksinapati-fip', shortLabel: 'FIP', x: 326, y: 128, fill: '#E3B4B8' },
-  { id: 'gedung-k', shortLabel: 'Gedung K', x: 52, y: 118, fill: '#B8C9D9' },
+  { id: 'gd-ft', shortLabel: 'FT', xPercent: 43.5, yPercent: 21.9 },
+  { id: 'upt-perpustakaan', shortLabel: 'Perpus', xPercent: 46.4, yPercent: 32.4 },
+  { id: 'gd-dewi-sartika', shortLabel: 'GDS', xPercent: 63.3, yPercent: 41.3 },
+  { id: 'aula-latif', shortLabel: 'Aula Latif', xPercent: 66.9, yPercent: 46.7 },
+  { id: 'fmipa', shortLabel: 'FMIPA', xPercent: 32.2, yPercent: 52.5 },
+  { id: 'fip', shortLabel: 'FIP', xPercent: 39.2, yPercent: 61.4 },
 ] as const;
 
 export function HomeView({
@@ -159,7 +160,7 @@ export function HomeView({
   onNavigate,
 }: HomeViewProps) {
   const [dialogueStep, setDialogueStep] = useState(0);
-  const [spotlightId, setSpotlightId] = useState<string>('perpustakaan-unj');
+  const [spotlightId, setSpotlightId] = useState<string>('upt-perpustakaan');
   const companionMeta = COMPANIONS[profile.companion];
   const currentDialogue = DIALOGUE_LINES[dialogueStep % DIALOGUE_LINES.length];
 
@@ -170,7 +171,7 @@ export function HomeView({
   const spotlightLokasi = useMemo(
     () =>
       locations.find((l) => l.id === spotlightId) ??
-      locations.find((l) => l.id === 'perpustakaan-unj') ??
+      locations.find((l) => l.id === 'upt-perpustakaan') ??
       locations[0],
     [locations, spotlightId],
   );
@@ -506,16 +507,17 @@ export function HomeView({
                 <CompanionAvatar
                   companion={profile.companion}
                   outfit={profile.outfit}
+                  hairVariant={profile.hairVariant ?? 1}
                   accentColor={profile.accentColor}
                   almetPreset={profile.almetPreset}
                   almetOpenMode={profile.almetOpenMode}
                   hasLanyard={profile.hasLanyard}
-                  expression={currentDialogue.exp}
+                  expression={profile.expression ?? currentDialogue.exp}
                   pose={currentDialogue.pose}
                   showBackdrop
                   interactive
                   onInteract={() => setDialogueStep((prev) => prev + 1)}
-                  size={60}
+                  size={64}
                   alt={`Ketuk ${companionMeta.nama} untuk menyapa`}
                 />
                 <button
@@ -558,71 +560,38 @@ export function HomeView({
                 </button>
               </div>
 
-              <svg
-                viewBox="0 0 400 185"
-                role="img"
-                aria-label="Ilustrasi peta ringkas Kampus A UNJ"
-                className="w-full h-44 sm:h-48 my-1 select-none"
-              >
-                <path
-                  d="M28 148 Q120 98 205 128 T378 88"
-                  fill="none"
-                  stroke="#FAF7ED"
-                  strokeWidth="16"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M145 32 Q165 102 224 166"
-                  fill="none"
-                  stroke="#FAF7ED"
-                  strokeWidth="12"
-                  strokeLinecap="round"
-                />
-                <circle cx="48" cy="48" r="14" fill="#79B87E" stroke="rgba(10,51,26,0.22)" strokeWidth="1.5" />
-                <circle cx="352" cy="42" r="15" fill="#79B87E" stroke="rgba(10,51,26,0.22)" strokeWidth="1.5" />
-                <circle cx="155" cy="154" r="11" fill="#79B87E" stroke="rgba(10,51,26,0.22)" strokeWidth="1.5" />
-                <circle cx="294" cy="152" r="12" fill="#79B87E" stroke="rgba(10,51,26,0.22)" strokeWidth="1.5" />
-
-                {MINI_MAP_SPOTS.map((spot) => {
-                  const isSpotActive = spotlightLokasi?.id === spot.id;
-                  return (
-                    <g
-                      key={spot.id}
-                      onClick={() => setSpotlightId(spot.id)}
-                      className="cursor-pointer"
-                    >
-                      <polygon
-                        points={`${spot.x - 30},${spot.y + 10} ${spot.x},${spot.y - 10} ${spot.x + 30},${spot.y + 10} ${spot.x},${spot.y + 28}`}
-                        fill={spot.fill}
-                        stroke={isSpotActive ? '#134E2B' : 'rgba(10,51,26,0.28)'}
-                        strokeWidth={isSpotActive ? '2.2' : '1.4'}
-                        strokeLinejoin="round"
-                      />
-                      <rect
-                        x={spot.x - 25}
-                        y={spot.y - 26}
-                        width="50"
-                        height="17"
-                        rx="8.5"
-                        fill={isSpotActive ? '#134E2B' : '#FFFDF8'}
-                        stroke="rgba(10,51,26,0.16)"
-                        strokeWidth="1"
-                      />
-                      <text
-                        x={spot.x}
-                        y={spot.y - 14.5}
-                        textAnchor="middle"
-                        fill={isSpotActive ? '#F4C842' : '#0A331A'}
-                        fontSize="8.5"
-                        fontWeight="700"
-                        fontFamily="Outfit, Plus Jakarta Sans, sans-serif"
+              <div className="my-2 flex justify-center">
+                <div className="relative aspect-[2/3] w-full max-w-[260px] rounded-2xl overflow-hidden border border-[var(--border-subtle)] shadow-[var(--shadow-soft)] bg-[#136629]">
+                  <img
+                    src="/assets/aistudio/UNJ_Campus_Illustrated_Map_30c61720.png"
+                    alt="Pratinjau denah Kampus A UNJ"
+                    draggable={false}
+                    className="w-full h-full object-fill select-none pointer-events-none"
+                  />
+                  {MINI_MAP_SPOTS.map((spot) => {
+                    const isSpotActive = spotlightLokasi?.id === spot.id;
+                    return (
+                      <button
+                        key={spot.id}
+                        type="button"
+                        onClick={() => setSpotlightId(spot.id)}
+                        style={{
+                          left: `${spot.xPercent}%`,
+                          top: `${spot.yPercent}%`,
+                        }}
+                        aria-label={`Pilih ${spot.shortLabel}`}
+                        className={`absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full text-[10px] font-bold border shadow-sm transition-transform cursor-pointer ${
+                          isSpotActive
+                            ? 'bg-[#134E2B] text-[#F4C842] border-[#F4C842] scale-110 z-10'
+                            : 'bg-[#FFFDF8]/95 text-[#0A331A] border-[#134E2B]/30 hover:scale-105'
+                        }`}
                       >
                         {spot.shortLabel}
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               {spotlightLokasi && (
                 <div className="relative z-10 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md p-3.5 shadow-[var(--shadow-card)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -635,7 +604,7 @@ export function HomeView({
                         {spotlightLokasi.nama}
                       </div>
                       <div className="text-[13px] font-medium text-[var(--text-secondary)] truncate">
-                        {ZONA_LABELS[spotlightLokasi.zona]}
+                        {spotlightLokasi.fakultasUnit ?? ZONA_LABELS[spotlightLokasi.zona]}
                         {spotlightLokasi.bubbleNotes.length > 0
                           ? ` · ${spotlightLokasi.bubbleNotes.length} info fasilitas`
                           : ''}
@@ -694,21 +663,31 @@ export function HomeView({
         </button>
 
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
-          {sortedFnb.slice(0, 5).map(({ lok, distanceMeters }) => (
+          {sortedFnb.length === 0 ? (
             <button
-              key={lok.id}
               type="button"
-              onClick={() => onGoToPeta({ lokasiId: lok.id, kategori: 'fnb', sortNearest: true })}
-              className="unj-btn min-h-[40px] px-4 rounded-full bg-[var(--bg-surface)] text-[13px] font-semibold text-[var(--text-primary)] whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
+              onClick={onOpenKomaSanSuggestion}
+              className="unj-btn min-h-[40px] px-4 rounded-full bg-[var(--bg-surface)] text-[13px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
-              <span>{lok.nama}</span>
-              {distanceMeters !== null && (
-                <span className="text-[var(--teal)] font-bold tabular-nums">
-                  · {formatDistanceId(distanceMeters, distanceUnit)}
-                </span>
-              )}
+              Belum ada titik kantin pada denah dasar — kirim usulan titik kantin lewat Koma-san
             </button>
-          ))}
+          ) : (
+            sortedFnb.slice(0, 5).map(({ lok, distanceMeters }) => (
+              <button
+                key={lok.id}
+                type="button"
+                onClick={() => onGoToPeta({ lokasiId: lok.id, kategori: 'fnb', sortNearest: true })}
+                className="unj-btn min-h-[40px] px-4 rounded-full bg-[var(--bg-surface)] text-[13px] font-semibold text-[var(--text-primary)] whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
+              >
+                <span>{lok.nama}</span>
+                {distanceMeters !== null && (
+                  <span className="text-[var(--teal)] font-bold tabular-nums">
+                    · {formatDistanceId(distanceMeters, distanceUnit)}
+                  </span>
+                )}
+              </button>
+            ))
+          )}
         </div>
       </section>
 

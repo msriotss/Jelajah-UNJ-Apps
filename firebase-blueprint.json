@@ -112,13 +112,51 @@
           "type": "boolean",
           "description": "Status verifikasi koordinat oleh pengelola."
         },
+        "xPercent": {
+          "type": "number",
+          "description": "Koordinat relatif X dalam persentase (0-100) pada gambar denah."
+        },
+        "yPercent": {
+          "type": "number",
+          "description": "Koordinat relatif Y dalam persentase (0-100) pada gambar denah."
+        },
         "mapX": {
           "type": "number",
-          "description": "Koordinat X pada SVG peta ilustrasi."
+          "description": "Koordinat X pada viewBox 798x1002 peta denah."
         },
         "mapY": {
           "type": "number",
-          "description": "Koordinat Y pada SVG peta ilustrasi."
+          "description": "Koordinat Y pada viewBox 798x1002 peta denah."
+        },
+        "nama": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nama gedung atau titik lokasi."
+        },
+        "fakultasUnit": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Nama fakultas atau unit pengelola lokasi."
+        },
+        "deskripsi": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Deskripsi singkat lokasi atau fungsi bangunan."
+        },
+        "kategori": {
+          "type": "string",
+          "enum": ["gedung", "fnb", "fasilitas"],
+          "description": "Kategori lokasi."
+        },
+        "subKategori": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Subkategori lokasi."
+        },
+        "foto": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "URL atau path lokal foto bangunan jika tersedia."
         },
         "updatedAt": {
           "type": "string",

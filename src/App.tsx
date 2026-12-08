@@ -13,7 +13,7 @@ import type {
   UserProfile,
   WalkGraph,
 } from './types';
-import { INITIAL_LOCATIONS, INITIAL_WALK_GRAPH } from './lib/geo';
+import { INITIAL_LOCATIONS, INITIAL_WALK_GRAPH, mapXYToPercent, percentToMapXY } from './lib/geo';
 import {
   importAllBubbleNotes,
   listKomaSanEntries,
@@ -201,13 +201,46 @@ export default function App() {
       INITIAL_LOCATIONS.map((lok) => {
         const cal = calibratedMap[lok.id];
         const savedNotes = notesMap[lok.id];
+        let xPercent = lok.xPercent;
+        let yPercent = lok.yPercent;
+        let mapX = lok.mapX;
+        let mapY = lok.mapY;
+
+        if (cal) {
+          const isNewMapPosition =
+            typeof cal.updatedAt === 'string' && cal.updatedAt >= '2026-12-08T01:55:00.000Z';
+          if (isNewMapPosition) {
+            if (typeof cal.xPercent === 'number' && typeof cal.yPercent === 'number') {
+              xPercent = cal.xPercent;
+              yPercent = cal.yPercent;
+              const converted = percentToMapXY(xPercent, yPercent);
+              mapX = typeof cal.mapX === 'number' ? cal.mapX : converted.mapX;
+              mapY = typeof cal.mapY === 'number' ? cal.mapY : converted.mapY;
+            } else if (typeof cal.mapX === 'number' && typeof cal.mapY === 'number') {
+              mapX = cal.mapX;
+              mapY = cal.mapY;
+              const pct = mapXYToPercent(mapX, mapY);
+              xPercent = pct.xPercent;
+              yPercent = pct.yPercent;
+            }
+          }
+        }
+
         return {
           ...lok,
           lat: cal ? cal.lat : lok.lat,
           lng: cal ? cal.lng : lok.lng,
           koordinatVerified: cal ? cal.koordinatVerified : lok.koordinatVerified,
-          mapX: cal && typeof cal.mapX === 'number' ? cal.mapX : lok.mapX,
-          mapY: cal && typeof cal.mapY === 'number' ? cal.mapY : lok.mapY,
+          xPercent,
+          yPercent,
+          mapX,
+          mapY,
+          nama: cal?.nama ? cal.nama : lok.nama,
+          fakultasUnit: cal && cal.fakultasUnit !== undefined ? cal.fakultasUnit : lok.fakultasUnit,
+          deskripsi: cal && cal.deskripsi !== undefined ? cal.deskripsi : lok.deskripsi,
+          kategori: cal?.kategori ? cal.kategori : lok.kategori,
+          subKategori: cal && cal.subKategori !== undefined ? cal.subKategori : lok.subKategori,
+          foto: cal && cal.foto !== undefined ? cal.foto : lok.foto,
           bubbleNotes: savedNotes !== undefined ? savedNotes : lok.bubbleNotes,
         };
       }),
@@ -352,8 +385,18 @@ export default function App() {
           lat: typeof obj.lat === 'number' ? Number(obj.lat.toFixed(6)) : null,
           lng: typeof obj.lng === 'number' ? Number(obj.lng.toFixed(6)) : null,
           koordinatVerified: Boolean(obj.koordinatVerified),
+          ...(typeof obj.xPercent === 'number' ? { xPercent: obj.xPercent } : {}),
+          ...(typeof obj.yPercent === 'number' ? { yPercent: obj.yPercent } : {}),
           ...(typeof obj.mapX === 'number' ? { mapX: Math.round(obj.mapX) } : {}),
           ...(typeof obj.mapY === 'number' ? { mapY: Math.round(obj.mapY) } : {}),
+          ...(typeof obj.nama === 'string' && obj.nama.trim() ? { nama: obj.nama.trim() } : {}),
+          ...(obj.fakultasUnit !== undefined ? { fakultasUnit: obj.fakultasUnit ?? null } : {}),
+          ...(obj.deskripsi !== undefined ? { deskripsi: obj.deskripsi ?? null } : {}),
+          ...(obj.kategori === 'gedung' || obj.kategori === 'fnb' || obj.kategori === 'fasilitas'
+            ? { kategori: obj.kategori }
+            : {}),
+          ...(obj.subKategori !== undefined ? { subKategori: obj.subKategori ?? null } : {}),
+          ...(obj.foto !== undefined ? { foto: obj.foto ?? null } : {}),
           updatedAt: nowIso,
         };
 
@@ -598,6 +641,7 @@ export default function App() {
               open={gps.status === 'prompting'}
               companion={profile.companion}
               outfit={profile.outfit}
+              hairVariant={profile.hairVariant}
               almetPreset={profile.almetPreset}
               almetOpenMode={profile.almetOpenMode}
               hasLanyard={profile.hasLanyard}

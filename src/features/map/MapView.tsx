@@ -268,7 +268,15 @@ export function MapView({
     koordinatVerified: boolean;
     mapX: number;
     mapY: number;
+    xPercent?: number;
+    yPercent?: number;
   } | null>(null);
+  const [editNama, setEditNama] = useState('');
+  const [editUnit, setEditUnit] = useState('');
+  const [editKategori, setEditKategori] = useState<Kategori>('gedung');
+  const [editDeskripsi, setEditDeskripsi] = useState('');
+  const [editFoto, setEditFoto] = useState('');
+  const [savingMeta, setSavingMeta] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
   const importGraphInputRef = useRef<HTMLInputElement>(null);
 
@@ -586,6 +594,15 @@ export function MapView({
     [locations, calibrationTargetId],
   );
 
+  useEffect(() => {
+    if (!calibrationTarget) return;
+    setEditNama(calibrationTarget.nama);
+    setEditUnit(calibrationTarget.fakultasUnit ?? '');
+    setEditKategori(calibrationTarget.kategori);
+    setEditDeskripsi(calibrationTarget.deskripsi ?? '');
+    setEditFoto(calibrationTarget.foto ?? '');
+  }, [calibrationTarget]);
+
   // Kunci koordinat awal GPS saat memulai rute agar OSRM tidak terpanggil ulang tiap detik
   useEffect(() => {
     if (startSource?.type !== 'gps') {
@@ -630,7 +647,10 @@ export function MapView({
       };
     }
     if (startSource.type === 'substitute-halte') {
-      const halte = locations.find((l) => l.id === 'halte-unj-rawamangun');
+      const halte =
+        locations.find((l) => l.id === 'halte-unj-9') ??
+        locations.find((l) => l.id === 'fip') ??
+        locations[0];
       return {
         mapPoint: halte ? { x: halte.mapX, y: halte.mapY } : null,
         latLng:
@@ -1132,7 +1152,13 @@ export function MapView({
     }
   };
 
-  const handleIllustrationCalibration = async (lokasiId: string, mapX: number, mapY: number) => {
+  const handleIllustrationCalibration = async (
+    lokasiId: string,
+    mapX: number,
+    mapY: number,
+    xPercent?: number,
+    yPercent?: number,
+  ) => {
     const lok = locations.find((l) => l.id === lokasiId);
     if (!lok) return;
     setUndoSnapshot({
@@ -1142,17 +1168,60 @@ export function MapView({
       koordinatVerified: lok.koordinatVerified,
       mapX: lok.mapX,
       mapY: lok.mapY,
+      xPercent: lok.xPercent,
+      yPercent: lok.yPercent,
     });
     try {
       const { point } = await saveCalibratedLocation(lok.id, lok.lat, lok.lng, {
         koordinatVerified: lok.koordinatVerified,
         mapX,
         mapY,
+        xPercent,
+        yPercent,
       });
       onCalibrateLocation(lok.id, point);
-      setToastMsg(`${lok.nama} dipindahkan ke (${mapX}, ${mapY})`);
+      setToastMsg(
+        `${lok.nama} dipindahkan ke (${typeof xPercent === 'number' ? `${xPercent}%` : mapX}, ${
+          typeof yPercent === 'number' ? `${yPercent}%` : mapY
+        })`,
+      );
     } catch {
       setToastMsg('Gagal menyinkronkan posisi ke Firestore. Pastikan masuk sebagai Admin.');
+    }
+  };
+
+  const handleSaveCalibrationMetadata = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!calibrationTarget) return;
+    setSavingMeta(true);
+    try {
+      const { point, synced } = await saveCalibratedLocation(
+        calibrationTarget.id,
+        calibrationTarget.lat,
+        calibrationTarget.lng,
+        {
+          koordinatVerified: calibrationTarget.koordinatVerified,
+          mapX: calibrationTarget.mapX,
+          mapY: calibrationTarget.mapY,
+          xPercent: calibrationTarget.xPercent,
+          yPercent: calibrationTarget.yPercent,
+          nama: editNama.trim() || calibrationTarget.nama,
+          fakultasUnit: editUnit.trim() || null,
+          kategori: editKategori,
+          deskripsi: editDeskripsi.trim() || null,
+          foto: editFoto.trim() || null,
+        },
+      );
+      onCalibrateLocation(calibrationTarget.id, point);
+      setToastMsg(
+        `Info ${point.nama ?? calibrationTarget.nama} diperbarui${
+          synced ? ' · tersinkron ke database' : ' · tersimpan lokal'
+        }`,
+      );
+    } catch {
+      setToastMsg('Gagal menyimpan info gedung ke Firestore. Pastikan masuk sebagai Admin.');
+    } finally {
+      setSavingMeta(false);
     }
   };
 
@@ -1167,6 +1236,8 @@ export function MapView({
           koordinatVerified: undoSnapshot.koordinatVerified,
           mapX: undoSnapshot.mapX,
           mapY: undoSnapshot.mapY,
+          xPercent: undoSnapshot.xPercent,
+          yPercent: undoSnapshot.yPercent,
         },
       );
       onCalibrateLocation(undoSnapshot.lokasiId, point);
@@ -1698,22 +1769,133 @@ export function MapView({
                       )}
                     </>
                   ) : (
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[13px] font-semibold text-[var(--text-primary)]">
-                        Seret kotak gedung di peta untuk ubah posisi
-                        {calibrationTarget
-                          ? ` (${calibrationTarget.nama}: ${calibrationTarget.mapX}, ${calibrationTarget.mapY})`
-                          : ''}
-                      </span>
-                      <label className="inline-flex items-center gap-2 text-[13px] font-bold text-[var(--text-primary)] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={snapToGrid}
-                          onChange={(e) => setSnapToGrid(e.target.checked)}
-                          className="w-4 h-4 accent-[var(--teal)]"
-                        />
-                        <span>Snap grid 5 px</span>
-                      </label>
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[13px] font-semibold text-[var(--text-primary)]">
+                          Seret pin di denah untuk ubah posisi relatif (%)
+                          {calibrationTarget
+                            ? ` · ${calibrationTarget.nama} (${
+                                typeof calibrationTarget.xPercent === 'number'
+                                  ? `${calibrationTarget.xPercent}%, ${calibrationTarget.yPercent}%`
+                                  : `${calibrationTarget.mapX}, ${calibrationTarget.mapY}`
+                              })`
+                            : ''}
+                        </span>
+                        <label className="inline-flex items-center gap-2 text-[13px] font-bold text-[var(--text-primary)] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={snapToGrid}
+                            onChange={(e) => setSnapToGrid(e.target.checked)}
+                            className="w-4 h-4 accent-[var(--teal)]"
+                          />
+                          <span>Snap grid halus</span>
+                        </label>
+                      </div>
+
+                      {calibrationTarget && (
+                        <form
+                          onSubmit={handleSaveCalibrationMetadata}
+                          className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3"
+                        >
+                          <div>
+                            <label className="block text-[12px] font-bold text-[var(--text-secondary)] mb-1">
+                              Pilih Gedung
+                            </label>
+                            <select
+                              value={calibrationTarget.id}
+                              onChange={(e) => {
+                                setCalibrationTargetId(e.target.value);
+                                onSelectLokasiId(e.target.value);
+                              }}
+                              className="w-full min-h-[38px] px-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[13px] font-semibold text-[var(--text-primary)]"
+                            >
+                              {locations.map((lok) => (
+                                <option key={lok.id} value={lok.id}>
+                                  {lok.nama}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block text-[12px] font-bold text-[var(--text-secondary)] mb-1">
+                              Kategori
+                            </label>
+                            <select
+                              value={editKategori}
+                              onChange={(e) => setEditKategori(e.target.value as Kategori)}
+                              className="w-full min-h-[38px] px-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[13px] font-semibold text-[var(--text-primary)]"
+                            >
+                              <option value="gedung">Gedung &amp; Fakultas</option>
+                              <option value="fnb">Kantin &amp; Kafe</option>
+                              <option value="fasilitas">Fasilitas</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block text-[12px] font-bold text-[var(--text-secondary)] mb-1">
+                              Nama Gedung
+                            </label>
+                            <input
+                              type="text"
+                              value={editNama}
+                              onChange={(e) => setEditNama(e.target.value)}
+                              maxLength={120}
+                              className="w-full min-h-[38px] px-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[13px] text-[var(--text-primary)]"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[12px] font-bold text-[var(--text-secondary)] mb-1">
+                              Fakultas atau Unit
+                            </label>
+                            <input
+                              type="text"
+                              value={editUnit}
+                              onChange={(e) => setEditUnit(e.target.value)}
+                              maxLength={140}
+                              placeholder="Mis. Fakultas Teknik"
+                              className="w-full min-h-[38px] px-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[13px] text-[var(--text-primary)]"
+                            />
+                          </div>
+
+                          <div className="sm:col-span-2">
+                            <label className="block text-[12px] font-bold text-[var(--text-secondary)] mb-1">
+                              Deskripsi Singkat
+                            </label>
+                            <input
+                              type="text"
+                              value={editDeskripsi}
+                              onChange={(e) => setEditDeskripsi(e.target.value)}
+                              maxLength={500}
+                              className="w-full min-h-[38px] px-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[13px] text-[var(--text-primary)]"
+                            />
+                          </div>
+
+                          <div className="sm:col-span-2 flex flex-wrap items-end gap-2">
+                            <div className="flex-1 min-w-[200px]">
+                              <label className="block text-[12px] font-bold text-[var(--text-secondary)] mb-1">
+                                URL Foto Gedung (opsional)
+                              </label>
+                              <input
+                                type="text"
+                                value={editFoto}
+                                onChange={(e) => setEditFoto(e.target.value)}
+                                maxLength={600}
+                                placeholder="https://..."
+                                className="w-full min-h-[38px] px-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[13px] text-[var(--text-primary)]"
+                              />
+                            </div>
+                            <button
+                              type="submit"
+                              disabled={savingMeta}
+                              className="unj-btn-primary min-h-[38px] px-4 rounded-xl bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold disabled:opacity-60"
+                            >
+                              {savingMeta ? 'Menyimpan...' : 'Simpan Info Gedung'}
+                            </button>
+                          </div>
+                        </form>
+                      )}
                     </div>
                   )}
 
@@ -1844,6 +2026,7 @@ export function MapView({
                   onClearSelection={() => onSelectLokasiId(null)}
                   companion={profile.companion}
                   outfit={profile.outfit}
+                  hairVariant={profile.hairVariant ?? 1}
                   accentColor={profile.accentColor}
                   almetPreset={profile.almetPreset}
                   almetOpenMode={profile.almetOpenMode}
@@ -1912,6 +2095,7 @@ export function MapView({
                   onClearSelection={() => onSelectLokasiId(null)}
                   companion={profile.companion}
                   outfit={profile.outfit}
+                  hairVariant={profile.hairVariant ?? 1}
                   accentColor={profile.accentColor}
                   almetPreset={profile.almetPreset}
                   almetOpenMode={profile.almetOpenMode}
@@ -1975,7 +2159,7 @@ export function MapView({
                   onRequestGps={gps.requestStartGps}
                   onUseSubstituteHalte={() => {
                     setStartSource({ type: 'substitute-halte' });
-                    setToastMsg('Titik awal pengganti: Halte UNJ & Rawamangun');
+                    setToastMsg('Titik awal pengganti: Gerbang Rawamangun (FIP)');
                   }}
                   onSelectManualBuilding={(lokasiId) => {
                     setStartSource({ type: 'manual-building', lokasiId });
@@ -2067,6 +2251,16 @@ export function MapView({
                     aria-label="Kartu lokasi terpilih"
                     className="unj-card rounded-3xl bg-[var(--bg-surface)] p-4 space-y-3"
                   >
+                    {selectedLokasi.foto && selectedLokasi.foto.trim().length > 0 && (
+                      <img
+                        src={selectedLokasi.foto.trim()}
+                        alt={`Foto ${selectedLokasi.nama}`}
+                        referrerPolicy="no-referrer"
+                        loading="lazy"
+                        className="w-full h-36 object-cover rounded-2xl border border-[var(--border-subtle)]"
+                      />
+                    )}
+
                     <div className="flex items-center gap-3">
                       <div
                         className="w-12 h-12 rounded-2xl shadow-[var(--shadow-soft)] flex items-center justify-center shrink-0"
@@ -2078,13 +2272,19 @@ export function MapView({
                         <KategoriIcon kategori={selectedLokasi.kategori} />
                       </div>
 
-                      <div className="min-w-0 flex-1 space-y-1">
+                      <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="font-display text-base font-bold text-[var(--text-primary)] leading-snug truncate">
                           {selectedLokasi.nama}
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--text-secondary)]">
-                          <span className="font-bold text-[var(--teal)]">
+                        {selectedLokasi.fakultasUnit && (
+                          <div className="text-[13px] font-bold text-[var(--teal)] truncate">
+                            {selectedLokasi.fakultasUnit}
+                          </div>
+                        )}
+
+                        <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--text-secondary)]">
+                          <span className="font-semibold">
                             {KATEGORI_LABEL_MAP[selectedLokasi.kategori]}
                           </span>
                           <span>·</span>
@@ -2094,13 +2294,6 @@ export function MapView({
                               · {formatDistanceId(distanceById.get(selectedLokasi.id) ?? 0, gps.settings.distanceUnit)}
                             </span>
                           )}
-                          {selectedLokasi.lat !== null &&
-                            selectedLokasi.lng !== null &&
-                            !selectedLokasi.koordinatVerified && (
-                              <span className="font-semibold text-[var(--text-merah)]">
-                                · Posisi perkiraan
-                              </span>
-                            )}
                         </div>
                       </div>
 
@@ -2114,17 +2307,17 @@ export function MapView({
                       </button>
                     </div>
 
-                    <p
-                      className={`truncate bg-[var(--bg-canvas)] rounded-2xl px-3.5 py-2 border border-[var(--border-subtle)] ${
-                        selectedLokasi.bubbleNotes.length > 0
-                          ? 'text-sm font-medium text-[var(--text-primary)]'
-                          : 'text-[13px] text-[var(--text-secondary)]'
-                      }`}
-                    >
-                      {selectedLokasi.bubbleNotes.length > 0
-                        ? `“${selectedLokasi.bubbleNotes[0].teks}”`
-                        : 'Belum ada info fasilitas di gedung ini.'}
-                    </p>
+                    {selectedLokasi.deskripsi && (
+                      <p className="text-[13px] text-[var(--text-primary)] leading-relaxed bg-[var(--bg-canvas)] rounded-2xl px-3.5 py-2.5 border border-[var(--border-subtle)]">
+                        {selectedLokasi.deskripsi}
+                      </p>
+                    )}
+
+                    {selectedLokasi.bubbleNotes.length > 0 && (
+                      <p className="truncate bg-[var(--bg-canvas)] rounded-2xl px-3.5 py-2 border border-[var(--border-subtle)] text-[13px] font-semibold text-[var(--teal)]">
+                        Catatan fasilitas: “{selectedLokasi.bubbleNotes[0].teks}”
+                      </p>
+                    )}
 
                     <div className="grid grid-cols-2 gap-2.5">
                       <button
@@ -2284,6 +2477,7 @@ export function MapView({
             lokasi={detailOpen ? selectedLokasi : null}
             companion={profile.companion}
             outfit={profile.outfit}
+            hairVariant={profile.hairVariant ?? 1}
             isFavorite={selectedLokasi ? favoriteIds.includes(selectedLokasi.id) : false}
             onToggleFavorite={onToggleFavorite}
             onStartRoute={(lok) => {

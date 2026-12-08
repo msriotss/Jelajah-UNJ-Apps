@@ -2,11 +2,13 @@ import type {
   AlmetOpenMode,
   AlmetPresetId,
   AvatarAccentId,
+  AvatarExpression,
   BubbleNote,
   BubbleNoteKategori,
   CalibratedPoint,
   GpsCampusConfig,
   GpsSettings,
+  HairVariantId,
   KomaSanDraft,
   KomaSanEntry,
   KomaSanKategori,
@@ -30,7 +32,7 @@ export const STORAGE_KEYS = {
   MAP_MODE: 'jelajahunj:mapMode',
   CALIBRATION: 'jelajahunj:calibration',
   NOTES: 'jelajahunj:notes',
-  WALK_GRAPH: 'jelajahunj:walkGraph',
+  WALK_GRAPH: 'jelajahunj:walkGraph_1024',
   GPS_SETTINGS: 'jelajahunj:gpsSettings',
   GPS_CAMPUS_CONFIG: 'jelajahunj:gpsCampusConfig',
   ADMIN_UNLOCKED: 'jelajahunj:adminUnlocked',
@@ -46,6 +48,8 @@ export const DEFAULT_PROFILE: UserProfile = {
   almetPreset: 'teal',
   almetOpenMode: 'ditutup',
   hasLanyard: false,
+  hairVariant: 1,
+  expression: 'ceria',
   updatedAt: new Date(0).toISOString(),
 };
 
@@ -94,6 +98,19 @@ function normalizeAccentId(raw: unknown): AvatarAccentId {
   }
 }
 
+const VALID_EXPRESSIONS = new Set<AvatarExpression>([
+  'ceria',
+  'datar',
+  'marah',
+  'nangis',
+  'senang',
+  'semangat',
+  'bingung',
+  'sedih',
+  'ngantuk',
+  'kedip',
+]);
+
 export function readProfile(): UserProfile {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEYS.PROFILE);
@@ -110,6 +127,10 @@ export function readProfile(): UserProfile {
         : 'teal';
     const almetOpenMode: AlmetOpenMode =
       parsed.almetOpenMode === 'dibuka' ? 'dibuka' : 'ditutup';
+    const hairVariant: HairVariantId =
+      parsed.hairVariant === 2 || parsed.hairVariant === 3 ? parsed.hairVariant : 1;
+    const expression: AvatarExpression =
+      parsed.expression && VALID_EXPRESSIONS.has(parsed.expression) ? parsed.expression : 'ceria';
     return {
       onboardingDone: Boolean(parsed.onboardingDone),
       companion: parsed.companion === 'jeje' ? 'jeje' : 'uno',
@@ -124,6 +145,8 @@ export function readProfile(): UserProfile {
       almetPreset,
       almetOpenMode,
       hasLanyard: Boolean(parsed.hasLanyard),
+      hairVariant,
+      expression,
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString(),
     };
   } catch {
@@ -536,8 +559,18 @@ export function readCalibratedLocations(): Record<string, CalibratedPoint> {
         lat: typeof item.lat === 'number' ? item.lat : null,
         lng: typeof item.lng === 'number' ? item.lng : null,
         koordinatVerified: Boolean(item.koordinatVerified),
+        ...(typeof item.xPercent === 'number' ? { xPercent: item.xPercent } : {}),
+        ...(typeof item.yPercent === 'number' ? { yPercent: item.yPercent } : {}),
         ...(typeof item.mapX === 'number' ? { mapX: item.mapX } : {}),
         ...(typeof item.mapY === 'number' ? { mapY: item.mapY } : {}),
+        ...(typeof item.nama === 'string' && item.nama.trim() ? { nama: item.nama } : {}),
+        ...(item.fakultasUnit !== undefined ? { fakultasUnit: item.fakultasUnit ?? null } : {}),
+        ...(item.deskripsi !== undefined ? { deskripsi: item.deskripsi ?? null } : {}),
+        ...(item.kategori === 'gedung' || item.kategori === 'fnb' || item.kategori === 'fasilitas'
+          ? { kategori: item.kategori }
+          : {}),
+        ...(item.subKategori !== undefined ? { subKategori: item.subKategori ?? null } : {}),
+        ...(item.foto !== undefined ? { foto: item.foto ?? null } : {}),
         updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt : new Date().toISOString(),
       };
     }

@@ -11,6 +11,7 @@ import type {
   AlmetOpenMode,
   AlmetPresetId,
   CompanionId,
+  HairVariantId,
   Lokasi,
   OutfitId,
 } from '../../types';
@@ -30,6 +31,7 @@ interface MapBubbleSpeechProps {
   lokasi: Lokasi | null;
   companion: CompanionId;
   outfit: OutfitId;
+  hairVariant?: HairVariantId;
   almetPreset?: AlmetPresetId;
   almetOpenMode?: AlmetOpenMode;
   hasLanyard?: boolean;
@@ -44,6 +46,7 @@ export function MapBubbleSpeech({
   lokasi,
   companion,
   outfit,
+  hairVariant = 1,
   almetPreset,
   almetOpenMode,
   hasLanyard,
@@ -165,10 +168,11 @@ export function MapBubbleSpeech({
                 <CompanionAvatar
                   companion={companion}
                   outfit={outfit}
+                  hairVariant={hairVariant}
                   almetPreset={almetPreset}
                   almetOpenMode={almetOpenMode}
                   hasLanyard={hasLanyard}
-                  expression={activeNote ? 'semangat' : 'bingung'}
+                  expression={activeNote ? 'ceria' : 'bingung'}
                   size={34}
                 />
               )}
@@ -176,6 +180,11 @@ export function MapBubbleSpeech({
                 <div className="font-display text-sm font-bold text-[var(--text-primary)] truncate">
                   {lokasi.nama}
                 </div>
+                {lokasi.fakultasUnit && (
+                  <div className="text-[12px] font-bold text-[var(--teal)] truncate">
+                    {lokasi.fakultasUnit}
+                  </div>
+                )}
                 {activeNote && catMeta && CatIcon && (
                   <div className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--text-secondary)]">
                     <CatIcon className="w-4 h-4 text-[var(--teal)]" strokeWidth={2.25} aria-hidden="true" />
@@ -280,8 +289,9 @@ export function MapBubbleSpeech({
             </div>
           ) : (
             <div className="space-y-2">
-              <p className="text-[13px] text-[var(--text-secondary)] leading-snug">
-                Belum ada info fasilitas di sini. Kamu tahu infonya? Kirim lewat Koma-san!
+              <p className="text-[13px] text-[var(--text-secondary)] leading-snug line-clamp-2">
+                {lokasi.deskripsi ??
+                  'Belum ada info fasilitas di sini. Kamu tahu infonya? Kirim lewat Koma-san!'}
               </p>
               <div className="flex items-center justify-between gap-2">
                 <button

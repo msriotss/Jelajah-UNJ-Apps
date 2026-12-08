@@ -3,7 +3,7 @@ import { MAP_IMAGE_HEIGHT, MAP_IMAGE_WIDTH } from './geo';
 
 /**
  * Transformasi affine 6 parameter (kuadrat terkecil) dari koordinat geografis (lat, lng)
- * ke koordinat ruang Peta Ilustrasi (mapX, mapY) pada viewBox 1129 x 1361.
+ * ke koordinat ruang Peta Ilustrasi (mapX, mapY) pada viewBox 798 x 1002.
  *
  * Titik kontrol diambil secara dinamis dari daftar lokasi yang memenuhi seluruh syarat:
  * 1) koordinatVerified === true

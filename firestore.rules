@@ -92,12 +92,24 @@ service cloud.firestore {
 
     function isValidCalibratedLocation(data) {
       return data.keys().hasAll(['koordinatVerified', 'updatedAt']) &&
-        data.keys().hasOnly(['lat', 'lng', 'koordinatVerified', 'mapX', 'mapY', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'lat', 'lng', 'koordinatVerified', 'xPercent', 'yPercent',
+          'mapX', 'mapY', 'nama', 'fakultasUnit', 'deskripsi',
+          'kategori', 'subKategori', 'foto', 'updatedAt'
+        ]) &&
         (!('lat' in data) || data.lat == null || (data.lat is number && data.lat >= -90 && data.lat <= 90)) &&
         (!('lng' in data) || data.lng == null || (data.lng is number && data.lng >= -180 && data.lng <= 180)) &&
         data.koordinatVerified is bool &&
+        (!('xPercent' in data) || (data.xPercent is number && data.xPercent >= 0 && data.xPercent <= 100)) &&
+        (!('yPercent' in data) || (data.yPercent is number && data.yPercent >= 0 && data.yPercent <= 100)) &&
         (!('mapX' in data) || (data.mapX is number && data.mapX >= 0 && data.mapX <= 2000)) &&
         (!('mapY' in data) || (data.mapY is number && data.mapY >= 0 && data.mapY <= 2000)) &&
+        (!('nama' in data) || (data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 120)) &&
+        (!('fakultasUnit' in data) || isOptionalBoundedString(data.fakultasUnit, 140)) &&
+        (!('deskripsi' in data) || isOptionalBoundedString(data.deskripsi, 500)) &&
+        (!('kategori' in data) || data.kategori in ['gedung', 'fnb', 'fasilitas']) &&
+        (!('subKategori' in data) || isOptionalBoundedString(data.subKategori, 80)) &&
+        (!('foto' in data) || isOptionalBoundedString(data.foto, 600)) &&
         data.updatedAt is timestamp &&
         data.updatedAt == request.time;
     }
@@ -180,7 +192,11 @@ service cloud.firestore {
       allow list: if true;
       allow create: if isEmailVerified() && isValidId(lokasiId) && isValidCalibratedLocation(incoming()) && isAdmin();
       allow update: if isEmailVerified() && isValidId(lokasiId) && isValidCalibratedLocation(incoming()) && isAdmin() &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['lat', 'lng', 'koordinatVerified', 'mapX', 'mapY', 'updatedAt']);
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'lat', 'lng', 'koordinatVerified', 'xPercent', 'yPercent',
+          'mapX', 'mapY', 'nama', 'fakultasUnit', 'deskripsi',
+          'kategori', 'subKategori', 'foto', 'updatedAt'
+        ]);
       allow delete: if isEmailVerified() && isValidId(lokasiId) && isAdmin();
     }
 

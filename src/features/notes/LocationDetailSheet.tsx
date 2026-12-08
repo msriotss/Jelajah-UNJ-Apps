@@ -15,7 +15,14 @@ import {
   Share2,
   X,
 } from 'lucide-react';
-import type { BubbleNote, BubbleNoteKategori, CompanionId, Lokasi, OutfitId } from '../../types';
+import type {
+  BubbleNote,
+  BubbleNoteKategori,
+  CompanionId,
+  HairVariantId,
+  Lokasi,
+  OutfitId,
+} from '../../types';
 import { ZONA_LABELS, hasVerifiedCoordinates } from '../../lib/geo';
 import { KomaSanMailboxIcon } from '../../components/CustomIcons';
 import { CompanionAvatar } from '../avatar/CompanionAvatar';
@@ -30,6 +37,7 @@ interface LocationDetailSheetProps {
   lokasi: Lokasi | null;
   companion: CompanionId;
   outfit: OutfitId;
+  hairVariant?: HairVariantId;
   isFavorite: boolean;
   onToggleFavorite: (lokasiId: string) => void;
   onStartRoute?: (lokasi: Lokasi) => void;
@@ -56,6 +64,7 @@ export function LocationDetailSheet({
   lokasi,
   companion,
   outfit,
+  hairVariant = 1,
   isFavorite,
   onToggleFavorite,
   onStartRoute,
@@ -199,6 +208,11 @@ export function LocationDetailSheet({
             >
               {lokasi.nama}
             </h2>
+            {lokasi.fakultasUnit && (
+              <p className="text-[13px] font-bold text-[var(--teal)] mt-0.5">
+                {lokasi.fakultasUnit}
+              </p>
+            )}
             <p className="text-[13px] text-[var(--text-secondary)] mt-1">
               {ZONA_LABELS[lokasi.zona]}
               {lokasi.alias.length > 0 ? ` · ${lokasi.alias.join(' · ')}` : ''}
@@ -363,6 +377,7 @@ export function LocationDetailSheet({
                 <CompanionAvatar
                   companion={companion}
                   outfit={outfit}
+                  hairVariant={hairVariant}
                   expression="bingung"
                   size={68}
                   alt="Pendamping terlihat bingung"

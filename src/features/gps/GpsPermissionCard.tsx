@@ -1,12 +1,13 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { MapPin, ShieldAlert, X } from 'lucide-react';
-import type { AlmetOpenMode, AlmetPresetId, CompanionId, OutfitId } from '../../types';
+import type { AlmetOpenMode, AlmetPresetId, CompanionId, HairVariantId, OutfitId } from '../../types';
 import { CompanionAvatar } from '../avatar/CompanionAvatar';
 
 interface GpsPermissionCardProps {
   open: boolean;
   companion: CompanionId;
   outfit: OutfitId;
+  hairVariant?: HairVariantId;
   almetPreset?: AlmetPresetId;
   almetOpenMode?: AlmetOpenMode;
   hasLanyard?: boolean;
@@ -18,6 +19,7 @@ export function GpsPermissionCard({
   open,
   companion,
   outfit,
+  hairVariant,
   almetPreset,
   almetOpenMode,
   hasLanyard,
@@ -58,6 +60,7 @@ export function GpsPermissionCard({
               <CompanionAvatar
                 companion={companion}
                 outfit={outfit}
+                hairVariant={hairVariant}
                 almetPreset={almetPreset}
                 almetOpenMode={almetOpenMode}
                 hasLanyard={hasLanyard}

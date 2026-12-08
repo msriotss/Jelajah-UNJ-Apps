@@ -31,6 +31,7 @@ import type {
   BubbleNoteKategori,
   CalibratedPoint,
   GpsCampusConfig,
+  Kategori,
   KomaSanEntry,
   KomaSanStatus,
   WalkGraph,
@@ -438,25 +439,61 @@ export async function saveCalibratedLocation(
   lng: number | null,
   options?: {
     koordinatVerified?: boolean;
+    xPercent?: number;
+    yPercent?: number;
     mapX?: number;
     mapY?: number;
+    nama?: string;
+    fakultasUnit?: string | null;
+    deskripsi?: string | null;
+    kategori?: Kategori;
+    subKategori?: string | null;
+    foto?: string | null;
   },
 ): Promise<{ point: CalibratedPoint; synced: boolean }> {
   const currentLocal = readCalibratedLocations();
   const prev = currentLocal[lokasiId];
+  const resolvedXPercent =
+    options?.xPercent !== undefined ? Number(options.xPercent.toFixed(1)) : prev?.xPercent;
+  const resolvedYPercent =
+    options?.yPercent !== undefined ? Number(options.yPercent.toFixed(1)) : prev?.yPercent;
   const resolvedMapX = options?.mapX !== undefined ? Math.round(options.mapX) : prev?.mapX;
   const resolvedMapY = options?.mapY !== undefined ? Math.round(options.mapY) : prev?.mapY;
   const resolvedVerified =
     options?.koordinatVerified !== undefined
       ? options.koordinatVerified
-      : lat !== null && lng !== null;
+      : prev?.koordinatVerified ?? (lat !== null && lng !== null);
+
+  const resolvedNama =
+    options?.nama !== undefined ? options.nama.trim().slice(0, 120) : prev?.nama;
+  const resolvedUnit =
+    options?.fakultasUnit !== undefined
+      ? clampOptionalStr(options.fakultasUnit, 140)
+      : prev?.fakultasUnit;
+  const resolvedDeskripsi =
+    options?.deskripsi !== undefined ? clampOptionalStr(options.deskripsi, 500) : prev?.deskripsi;
+  const resolvedKategori = options?.kategori !== undefined ? options.kategori : prev?.kategori;
+  const resolvedSubKategori =
+    options?.subKategori !== undefined
+      ? clampOptionalStr(options.subKategori, 80)
+      : prev?.subKategori;
+  const resolvedFoto =
+    options?.foto !== undefined ? clampOptionalStr(options.foto, 600) : prev?.foto;
 
   const point: CalibratedPoint = {
     lat: lat !== null ? Number(lat.toFixed(6)) : null,
     lng: lng !== null ? Number(lng.toFixed(6)) : null,
     koordinatVerified: resolvedVerified,
+    ...(typeof resolvedXPercent === 'number' ? { xPercent: resolvedXPercent } : {}),
+    ...(typeof resolvedYPercent === 'number' ? { yPercent: resolvedYPercent } : {}),
     ...(typeof resolvedMapX === 'number' ? { mapX: resolvedMapX } : {}),
     ...(typeof resolvedMapY === 'number' ? { mapY: resolvedMapY } : {}),
+    ...(resolvedNama ? { nama: resolvedNama } : {}),
+    ...(resolvedUnit !== undefined ? { fakultasUnit: resolvedUnit } : {}),
+    ...(resolvedDeskripsi !== undefined ? { deskripsi: resolvedDeskripsi } : {}),
+    ...(resolvedKategori ? { kategori: resolvedKategori } : {}),
+    ...(resolvedSubKategori !== undefined ? { subKategori: resolvedSubKategori } : {}),
+    ...(resolvedFoto !== undefined ? { foto: resolvedFoto } : {}),
     updatedAt: new Date().toISOString(),
   };
 
@@ -475,8 +512,16 @@ export async function saveCalibratedLocation(
         koordinatVerified: point.koordinatVerified,
         updatedAt: serverTimestamp(),
       };
+      if (typeof point.xPercent === 'number') firestorePayload.xPercent = point.xPercent;
+      if (typeof point.yPercent === 'number') firestorePayload.yPercent = point.yPercent;
       if (typeof point.mapX === 'number') firestorePayload.mapX = point.mapX;
       if (typeof point.mapY === 'number') firestorePayload.mapY = point.mapY;
+      if (point.nama) firestorePayload.nama = point.nama;
+      if (point.fakultasUnit !== undefined) firestorePayload.fakultasUnit = point.fakultasUnit;
+      if (point.deskripsi !== undefined) firestorePayload.deskripsi = point.deskripsi;
+      if (point.kategori) firestorePayload.kategori = point.kategori;
+      if (point.subKategori !== undefined) firestorePayload.subKategori = point.subKategori;
+      if (point.foto !== undefined) firestorePayload.foto = point.foto;
 
       await setDoc(doc(db, 'calibrated_locations', lokasiId), firestorePayload, { merge: true });
       return { point, synced: true };
@@ -512,8 +557,16 @@ export async function saveBulkCalibratedLocations(
             koordinatVerified: point.koordinatVerified,
             updatedAt: serverTimestamp(),
           };
+          if (typeof point.xPercent === 'number') payload.xPercent = point.xPercent;
+          if (typeof point.yPercent === 'number') payload.yPercent = point.yPercent;
           if (typeof point.mapX === 'number') payload.mapX = point.mapX;
           if (typeof point.mapY === 'number') payload.mapY = point.mapY;
+          if (point.nama) payload.nama = point.nama;
+          if (point.fakultasUnit !== undefined) payload.fakultasUnit = point.fakultasUnit;
+          if (point.deskripsi !== undefined) payload.deskripsi = point.deskripsi;
+          if (point.kategori) payload.kategori = point.kategori;
+          if (point.subKategori !== undefined) payload.subKategori = point.subKategori;
+          if (point.foto !== undefined) payload.foto = point.foto;
           return setDoc(doc(db, 'calibrated_locations', lokasiId), payload, { merge: true });
         }),
     );
@@ -539,8 +592,26 @@ export async function loadCalibratedLocations(): Promise<Record<string, Calibrat
         lat: typeof data.lat === 'number' ? data.lat : null,
         lng: typeof data.lng === 'number' ? data.lng : null,
         koordinatVerified: Boolean(data.koordinatVerified),
+        ...(typeof data.xPercent === 'number' ? { xPercent: data.xPercent } : {}),
+        ...(typeof data.yPercent === 'number' ? { yPercent: data.yPercent } : {}),
         ...(typeof data.mapX === 'number' ? { mapX: data.mapX } : {}),
         ...(typeof data.mapY === 'number' ? { mapY: data.mapY } : {}),
+        ...(typeof data.nama === 'string' && data.nama.trim() ? { nama: data.nama } : {}),
+        ...(data.fakultasUnit !== undefined
+          ? { fakultasUnit: typeof data.fakultasUnit === 'string' ? data.fakultasUnit : null }
+          : {}),
+        ...(data.deskripsi !== undefined
+          ? { deskripsi: typeof data.deskripsi === 'string' ? data.deskripsi : null }
+          : {}),
+        ...(data.kategori === 'gedung' || data.kategori === 'fnb' || data.kategori === 'fasilitas'
+          ? { kategori: data.kategori }
+          : {}),
+        ...(data.subKategori !== undefined
+          ? { subKategori: typeof data.subKategori === 'string' ? data.subKategori : null }
+          : {}),
+        ...(data.foto !== undefined
+          ? { foto: typeof data.foto === 'string' ? data.foto : null }
+          : {}),
         updatedAt: toIsoTimestamp(data.updatedAt),
       };
     });
@@ -691,12 +762,15 @@ export async function loadWalkGraph(fallback: WalkGraph): Promise<WalkGraph> {
     return local ?? fallback;
   }
 
+  const isCurrentMapGraph = (graph: WalkGraph | null): graph is WalkGraph =>
+    Boolean(graph && graph.nodes.length > 0 && graph.nodes.some((n) => (n.mapY ?? 0) > 1050));
+
   const path = 'config/walkGraph';
   try {
     const walkDoc = await getDoc(doc(db, 'config', 'walkGraph'));
     if (walkDoc.exists()) {
       const sanitized = sanitizeWalkGraph(walkDoc.data());
-      if (sanitized && sanitized.nodes.length > 0) {
+      if (isCurrentMapGraph(sanitized)) {
         writeLocalWalkGraph(sanitized);
         return sanitized;
       }
@@ -704,7 +778,7 @@ export async function loadWalkGraph(fallback: WalkGraph): Promise<WalkGraph> {
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
   }
-  return local ?? fallback;
+  return isCurrentMapGraph(local) ? local : fallback;
 }
 
 export async function loadGpsCampusConfig(): Promise<GpsCampusConfig> {

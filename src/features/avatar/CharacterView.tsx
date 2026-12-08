@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Download, Palette, Shirt, Smile } from 'lucide-react';
+import { Check, Download, Palette, Scissors, Shirt, Smile } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import type {
   AlmetOpenMode,
   AlmetPresetId,
   AvatarAccentId,
   CompanionId,
+  HairVariantId,
   OutfitId,
   UserProfile,
 } from '../../types';
@@ -15,7 +16,13 @@ import {
   type AvatarExpression,
   type AvatarPose,
 } from './CompanionAvatar';
-import { AVATAR_ACCENTS, COMPANIONS, OUTFITS, getAvatarAccentMeta } from './constants';
+import {
+  AVATAR_ACCENTS,
+  COMPANIONS,
+  HAIR_VARIANTS,
+  OUTFITS,
+  getAvatarAccentMeta,
+} from './constants';
 import { ALMET_PRESETS, getAlmetPresetMeta } from './registry';
 
 interface CharacterViewProps {
@@ -23,21 +30,22 @@ interface CharacterViewProps {
   onUpdateProfile: (next: UserProfile) => void;
 }
 
-type StudioTabId = 'ekspresi' | 'gaya' | 'pakaian';
+type StudioTabId = 'ekspresi' | 'rambut' | 'pakaian' | 'gaya';
 
 const STUDIO_TABS: { id: StudioTabId; label: string; icon: typeof Smile }[] = [
   { id: 'ekspresi', label: 'Ekspresi', icon: Smile },
-  { id: 'gaya', label: 'Gaya & Pose', icon: Palette },
+  { id: 'rambut', label: 'Rambut', icon: Scissors },
   { id: 'pakaian', label: 'Pakaian', icon: Shirt },
+  { id: 'gaya', label: 'Pose & Latar', icon: Palette },
 ];
 
 const EXPRESSIONS: { id: AvatarExpression; label: string; quote: string }[] = [
-  { id: 'kedip', label: 'Ceria', quote: 'Pilih gaya almet dan warna favoritmu ya!' },
-  { id: 'semangat', label: 'Semangat', quote: 'Siap nemenin keliling kampus hari ini!' },
-  { id: 'senang', label: 'Santai', quote: 'Ketuk aku kalau mau ganti ekspresi ya.' },
+  { id: 'ceria', label: 'Ceria', quote: 'Pilih gaya rambut, ekspresi, dan almet favoritmu ya!' },
+  { id: 'nangis', label: 'Nangis', quote: 'Huhuhu... capek habis muter kampus? Istirahat dulu yuk.' },
+  { id: 'datar', label: 'Datar', quote: 'Hmm, lagi mode fokus cari kelas terdekat nih...' },
+  { id: 'marah', label: 'Marah', quote: 'Awas salah belok lagi! Cek rute di peta dulu ya!' },
+  { id: 'semangat', label: 'Semangat', quote: 'Siap nemenin keliling Kampus A hari ini!' },
   { id: 'bingung', label: 'Penasaran', quote: 'Hmm, gedung mana lagi yang mau dicek?' },
-  { id: 'ngantuk', label: 'Ngantuk', quote: 'Habis kelas pagi? Cari kopi di kantin yuk!' },
-  { id: 'sedih', label: 'Sedih', quote: 'Lagi capek muter kampus? Aku temenin istirahat ya.' },
 ];
 
 const POSES: { id: AvatarPose; label: string }[] = [
@@ -49,17 +57,11 @@ const POSES: { id: AvatarPose; label: string }[] = [
   { id: 'baca', label: 'Baca' },
 ];
 
-const COMPANION_ARTWORK: Record<CompanionId, string> = {
-  uno: '/assets/aistudio/WhatsApp_Image_2026-12-07_at_4.15.35_PM_2c18dd56.jpeg',
-  jeje: '/assets/aistudio/WhatsApp_Image_2026-12-07_at_4.18.42_PM_49b59a00.jpeg',
-};
-
 const STUDIO_ROOM_BACKDROP =
   '/assets/aistudio/WhatsApp_Image_2026-12-07_at_3.45.48_PM_c1de4e26.jpeg';
 
 export function CharacterView({ profile, onUpdateProfile }: CharacterViewProps) {
   const [studioTab, setStudioTab] = useState<StudioTabId>('ekspresi');
-  const [expressionIndex, setExpressionIndex] = useState(0);
   const [pose, setPose] = useState<AvatarPose>('sapa');
   const [walkPhase, setWalkPhase] = useState(0);
   const [savedToast, setSavedToast] = useState<string | null>(null);
@@ -68,7 +70,16 @@ export function CharacterView({ profile, onUpdateProfile }: CharacterViewProps) 
   const previewRef = useRef<HTMLDivElement | null>(null);
 
   const activeMeta = COMPANIONS[profile.companion];
-  const activeExpression = EXPRESSIONS[expressionIndex];
+  const activeHairVariant: HairVariantId = profile.hairVariant ?? 1;
+  const activeHairVariants = HAIR_VARIANTS[profile.companion];
+  const activeHairMeta =
+    activeHairVariants.find((v) => v.id === activeHairVariant) ?? activeHairVariants[0];
+  const activeExpressionId: AvatarExpression = profile.expression ?? 'ceria';
+  const expressionIndex = Math.max(
+    0,
+    EXPRESSIONS.findIndex((e) => e.id === activeExpressionId),
+  );
+  const activeExpression = EXPRESSIONS[expressionIndex] ?? EXPRESSIONS[0];
   const activeOutfit = OUTFITS.find((o) => o.id === profile.outfit);
   const activeAccent = getAvatarAccentMeta(profile.accentColor);
   const activeAlmetPreset = getAlmetPresetMeta(profile.almetPreset);
@@ -92,8 +103,25 @@ export function CharacterView({ profile, onUpdateProfile }: CharacterViewProps) 
     return () => window.clearTimeout(timer);
   }, [savedToast]);
 
+  const handleSelectExpression = (expression: AvatarExpression) => {
+    onUpdateProfile({
+      ...profile,
+      expression,
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
   const handleCycleExpression = () => {
-    setExpressionIndex((prev) => (prev + 1) % EXPRESSIONS.length);
+    const nextIdx = (expressionIndex + 1) % EXPRESSIONS.length;
+    handleSelectExpression(EXPRESSIONS[nextIdx].id);
+  };
+
+  const handleSelectHairVariant = (hairVariant: HairVariantId) => {
+    onUpdateProfile({
+      ...profile,
+      hairVariant,
+      updatedAt: new Date().toISOString(),
+    });
   };
 
   const handleSelectCompanion = (companion: CompanionId) => {
@@ -152,7 +180,7 @@ export function CharacterView({ profile, onUpdateProfile }: CharacterViewProps) 
       updatedAt: new Date().toISOString(),
     });
     setSavedToast(
-      `Tampilan ${activeMeta.nama} (${activeOutfit?.shortNama ?? 'Almamater'} · ${activeAccent.label}) tersimpan!`,
+      `Tampilan ${activeMeta.nama} (${activeHairMeta.label} · ${activeOutfit?.shortNama ?? 'Almamater'}) tersimpan!`,
     );
   };
 
@@ -185,7 +213,7 @@ export function CharacterView({ profile, onUpdateProfile }: CharacterViewProps) 
             Studio Karakter
           </h1>
           <p className="text-sm font-medium text-[var(--text-secondary)] mt-0.5">
-            Sesuaikan ekspresi, gaya baju, almamater, dan aksesori {activeMeta.nama}.
+            Sesuaikan ekspresi, gaya rambut, almamater, dan aksesori {activeMeta.nama}.
           </p>
         </div>
 
@@ -196,7 +224,7 @@ export function CharacterView({ profile, onUpdateProfile }: CharacterViewProps) 
             aria-hidden="true"
           />
           <span>
-            {activeMeta.nama} · {activeOutfit?.shortNama ?? 'Almamater'}
+            {activeMeta.nama} · {activeHairMeta.label} · {activeOutfit?.shortNama ?? 'Almamater'}
             {profile.outfit === 'almamater'
               ? ` (${activeAlmetPreset.label}, ${activeAlmetOpenMode})`
               : ''}
@@ -206,12 +234,12 @@ export function CharacterView({ profile, onUpdateProfile }: CharacterViewProps) 
 
       {/* Layout 2 Kolom sesuai referensi studio modern */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Kolom Kiri: Kartu Tabbed (Ekspresi | Gaya & Pose | Pakaian) */}
+        {/* Kolom Kiri: Kartu Tabbed (Ekspresi | Rambut | Pakaian | Pose & Latar) */}
         <div className="lg:col-span-7 unj-card-lg rounded-[28px] bg-[var(--bg-surface)] overflow-hidden flex flex-col">
           <div
             role="tablist"
             aria-label="Kategori kustomisasi karakter"
-            className="grid grid-cols-3 border-b border-[var(--border-subtle)] bg-[#FDF6DE] dark:bg-[var(--bg-surface-soft)]"
+            className="grid grid-cols-2 sm:grid-cols-4 border-b border-[var(--border-subtle)] bg-[#FDF6DE] dark:bg-[var(--bg-surface-soft)]"
           >
             {STUDIO_TABS.map((tab) => {
               const Icon = tab.icon;
@@ -258,13 +286,13 @@ export function CharacterView({ profile, onUpdateProfile }: CharacterViewProps) 
                       </span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                      {EXPRESSIONS.map((exp, idx) => {
-                        const selected = idx === expressionIndex;
+                      {EXPRESSIONS.map((exp) => {
+                        const selected = exp.id === activeExpression.id;
                         return (
                           <button
                             key={exp.id}
                             type="button"
-                            onClick={() => setExpressionIndex(idx)}
+                            onClick={() => handleSelectExpression(exp.id)}
                             aria-pressed={selected}
                             className={`relative rounded-2xl p-3 flex flex-col items-center gap-1.5 text-center border transition-all cursor-pointer ${
                               selected
@@ -280,6 +308,7 @@ export function CharacterView({ profile, onUpdateProfile }: CharacterViewProps) 
                             <CompanionAvatar
                               companion={profile.companion}
                               outfit={profile.outfit}
+                              hairVariant={activeHairVariant}
                               accentColor={profile.accentColor}
                               almetPreset={profile.almetPreset}
                               almetOpenMode={activeAlmetOpenMode}
@@ -296,7 +325,7 @@ export function CharacterView({ profile, onUpdateProfile }: CharacterViewProps) 
                     </div>
                   </section>
 
-                  {/* Pemilih Pendamping Kampus dengan Ilustrasi Chibi Resmi */}
+                  {/* Pemilih Pendamping Kampus dengan Ilustrasi Chibi Plush */}
                   <section
                     aria-label="Pilih pendamping"
                     className="space-y-2.5 pt-3 border-t border-[var(--border-subtle)]"
@@ -321,16 +350,93 @@ export function CharacterView({ profile, onUpdateProfile }: CharacterViewProps) 
                             }`}
                           >
                             <div className="w-14 h-14 rounded-2xl bg-[#FFFDF8] border border-[var(--border-subtle)] overflow-hidden shrink-0 flex items-center justify-center">
-                              <img
-                                src={COMPANION_ARTWORK[id]}
+                              <CompanionAvatar
+                                companion={id}
+                                outfit={profile.outfit}
+                                hairVariant={id === profile.companion ? activeHairVariant : 1}
+                                accentColor={profile.accentColor}
+                                almetPreset={profile.almetPreset}
+                                almetOpenMode={activeAlmetOpenMode}
+                                hasLanyard={profile.hasLanyard}
+                                expression="ceria"
+                                pose="sapa"
+                                showBackdrop={false}
+                                size={52}
                                 alt={`Ilustrasi ${meta.nama}`}
-                                className="w-full h-full object-cover object-top"
                               />
                             </div>
                             <div className="min-w-0">
                               <div className="font-display text-sm font-bold">{meta.nama}</div>
                               <div className="text-[12px] font-semibold text-[var(--text-secondary)] truncate">
                                 {active ? 'Sedang menemani' : 'Pilih pendamping'}
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                </motion.div>
+              )}
+
+              {studioTab === 'rambut' && (
+                <motion.div
+                  key="tab-rambut"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.14 }}
+                  className="space-y-5"
+                >
+                  <section aria-label="Pilih gaya rambut" className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+                        Opsi Rambut {activeMeta.nama}
+                      </h2>
+                      <span className="text-[13px] font-semibold text-[var(--text-secondary)]">
+                        {activeHairMeta.label}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {activeHairVariants.map((variant) => {
+                        const selected = variant.id === activeHairVariant;
+                        return (
+                          <button
+                            key={variant.id}
+                            type="button"
+                            onClick={() => handleSelectHairVariant(variant.id)}
+                            aria-pressed={selected}
+                            className={`relative rounded-2xl p-3.5 flex flex-col items-center gap-2 text-center border transition-all cursor-pointer ${
+                              selected
+                                ? 'bg-[var(--sage)]/40 border-[var(--teal)] ring-2 ring-[var(--teal)] text-[var(--text-primary)] shadow-[var(--shadow-card)]'
+                                : 'bg-[var(--bg-surface-alt)] border-[var(--border-subtle)] text-[var(--text-primary)] shadow-[var(--shadow-soft)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)]'
+                            }`}
+                          >
+                            {selected && (
+                              <span className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-[var(--teal)] text-[var(--text-on-teal)] flex items-center justify-center shadow-[var(--shadow-soft)]">
+                                <Check className="w-3 h-3 stroke-[3]" aria-hidden="true" />
+                              </span>
+                            )}
+                            <CompanionAvatar
+                              companion={profile.companion}
+                              outfit={profile.outfit}
+                              hairVariant={variant.id}
+                              accentColor={profile.accentColor}
+                              almetPreset={profile.almetPreset}
+                              almetOpenMode={activeAlmetOpenMode}
+                              hasLanyard={profile.hasLanyard}
+                              expression={activeExpression.id}
+                              pose="diam"
+                              showBackdrop={false}
+                              size={82}
+                            />
+                            <div>
+                              <div className="font-display text-[13px] font-bold">
+                                {variant.label}
+                              </div>
+                              <div className="text-[12px] text-[var(--text-secondary)] mt-0.5 leading-snug">
+                                {variant.deskripsi}
                               </div>
                             </div>
                           </button>
@@ -485,11 +591,12 @@ export function CharacterView({ profile, onUpdateProfile }: CharacterViewProps) 
                                 <CompanionAvatar
                                   companion={profile.companion}
                                   outfit={item.id}
+                                  hairVariant={activeHairVariant}
                                   accentColor={profile.accentColor}
                                   almetPreset={profile.almetPreset}
                                   almetOpenMode={activeAlmetOpenMode}
                                   hasLanyard={profile.hasLanyard}
-                                  expression={active ? 'semangat' : 'senang'}
+                                  expression={active ? 'ceria' : 'senang'}
                                   pose={active ? 'sapa' : 'santai'}
                                   showBackdrop={false}
                                   size={78}
@@ -647,7 +754,7 @@ export function CharacterView({ profile, onUpdateProfile }: CharacterViewProps) 
               >
                 <AnimatePresence mode="wait">
                   <motion.div
-                    key={`${profile.companion}-${profile.outfit}-${profile.almetPreset ?? 'teal'}-${activeAlmetOpenMode}-${profile.hasLanyard ? 'lanyard' : 'nolanyard'}-${profile.accentColor ?? 'teal'}-${activeExpression.id}-${pose}`}
+                    key={`${profile.companion}-${activeHairVariant}-${profile.outfit}-${profile.almetPreset ?? 'teal'}-${activeAlmetOpenMode}-${profile.hasLanyard ? 'lanyard' : 'nolanyard'}-${profile.accentColor ?? 'teal'}-${activeExpression.id}-${pose}`}
                     initial={{ opacity: 0, scale: 0.92 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.94 }}
@@ -656,6 +763,7 @@ export function CharacterView({ profile, onUpdateProfile }: CharacterViewProps) 
                     <CompanionAvatar
                       companion={profile.companion}
                       outfit={profile.outfit}
+                      hairVariant={activeHairVariant}
                       accentColor={profile.accentColor}
                       almetPreset={profile.almetPreset}
                       almetOpenMode={activeAlmetOpenMode}

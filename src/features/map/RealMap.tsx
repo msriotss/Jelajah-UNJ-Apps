@@ -8,6 +8,7 @@ import type {
   AvatarAccentId,
   CompanionId,
   GpsPosition,
+  HairVariantId,
   Kategori,
   Lokasi,
   OutfitId,
@@ -35,6 +36,7 @@ interface RealMapProps {
   onClearSelection?: () => void;
   companion?: CompanionId;
   outfit?: OutfitId;
+  hairVariant?: HairVariantId;
   accentColor?: AvatarAccentId;
   almetPreset?: AlmetPresetId;
   almetOpenMode?: AlmetOpenMode;
@@ -138,12 +140,14 @@ function createCompanionDivIcon(
   accentColor?: AvatarAccentId,
   almetPreset?: AlmetPresetId,
   almetOpenMode?: AlmetOpenMode,
+  hairVariant?: HairVariantId,
 ): L.DivIcon {
   const size = 44;
   const svg = buildCompanionMarkerSvg(companion, outfit, {
     pose,
     facing,
     size,
+    hairVariant,
     accentColor,
     almetPreset,
     almetOpenMode,
@@ -172,6 +176,7 @@ export function RealMap({
   onClearSelection,
   companion = 'uno',
   outfit = 'almamater',
+  hairVariant = 1,
   accentColor,
   almetPreset,
   almetOpenMode,
@@ -494,6 +499,7 @@ export function RealMap({
       accentColor,
       almetPreset,
       almetOpenMode,
+      hairVariant,
     );
 
     if (!userMarkerRef.current) {
@@ -541,6 +547,7 @@ export function RealMap({
     gpsFacing,
     gpsMoving,
     gpsPosition,
+    hairVariant,
     isLostSignal,
     isWeakSignal,
     outfit,
@@ -571,6 +578,7 @@ export function RealMap({
       accentColor,
       almetPreset,
       almetOpenMode,
+      hairVariant,
     );
 
     if (!previewMarkerRef.current) {
@@ -582,7 +590,16 @@ export function RealMap({
       previewMarkerRef.current.setLatLng([walkerState.lat, walkerState.lng]);
       previewMarkerRef.current.setIcon(icon);
     }
-  }, [accentColor, almetOpenMode, almetPreset, companion, isLostSignal, outfit, walkerState]);
+  }, [
+    accentColor,
+    almetOpenMode,
+    almetPreset,
+    companion,
+    hairVariant,
+    isLostSignal,
+    outfit,
+    walkerState,
+  ]);
 
   // Kamera lembut mengikuti posisi GPS atau walker
   useEffect(() => {
@@ -666,6 +683,7 @@ export function RealMap({
               lokasi={selectedLokasi}
               companion={companion}
               outfit={outfit}
+              hairVariant={hairVariant}
               almetPreset={almetPreset}
               almetOpenMode={almetOpenMode}
               hasLanyard={hasLanyard}

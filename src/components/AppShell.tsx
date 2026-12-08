@@ -59,13 +59,15 @@ export function AppShell({
             }}
             className="flex items-center gap-2.5 shrink-0 whitespace-nowrap rounded-full py-1 pr-2 text-[#FAF7ED] hover:opacity-90 transition-opacity"
           >
-            <img
-              src="/assets/aistudio/LOGO_UNJ_2026_fd74be3e.png"
-              alt="Lambang Universitas Negeri Jakarta"
-              width={34}
-              height={34}
-              className="w-8 h-8 md:w-9 md:h-9 object-contain shrink-0 rounded-full bg-[#FAF7ED] p-0.5 ring-2 ring-white/15"
-            />
+            <span className="w-8 h-8 md:w-9 md:h-9 rounded-xl overflow-hidden bg-[#FAF7ED] ring-2 ring-white/20 shrink-0 flex items-center justify-center">
+              <img
+                src="/assets/aistudio/Jelajah_UNJ_Campus_Map_Icon_eae5fe13.png"
+                alt="Logo Jelajah UNJ"
+                width={36}
+                height={36}
+                className="w-full h-full object-cover scale-[1.08]"
+              />
+            </span>
             <span className="font-display text-base md:text-lg font-extrabold tracking-tight whitespace-nowrap">
               Jelajah UNJ
             </span>
@@ -126,11 +128,12 @@ export function AppShell({
               <CompanionAvatar
                 companion={profile.companion}
                 outfit={profile.outfit}
+                hairVariant={profile.hairVariant ?? 1}
                 accentColor={profile.accentColor}
                 almetPreset={profile.almetPreset}
                 almetOpenMode={profile.almetOpenMode}
                 hasLanyard={profile.hasLanyard}
-                expression="senang"
+                expression={profile.expression ?? 'ceria'}
                 size={26}
                 alt={`Avatar ${companionName}`}
               />

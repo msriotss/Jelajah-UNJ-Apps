@@ -97,7 +97,7 @@ export function RoutePanel({
           ? 'Simulasi GPS Kampus'
           : 'GPS (Posisi saya sekarang)';
       case 'substitute-halte':
-        return 'Titik awal pengganti: Halte UNJ & Rawamangun';
+        return 'Titik awal pengganti: Halte UNJ 9 (Rawamangun)';
       case 'manual-building': {
         const b = allLocations.find((l) => l.id === startSource.lokasiId);
         return b ? `Manual: ${b.nama}` : 'Manual (Gedung)';
@@ -212,7 +212,7 @@ export function RoutePanel({
               onClick={onUseSubstituteHalte}
               className="unj-btn-primary min-h-[42px] w-full px-4 rounded-full bg-[var(--teal)] text-[var(--text-on-teal)] text-[13px] font-bold"
             >
-              Gunakan titik awal pengganti: Halte UNJ &amp; Rawamangun
+              Gunakan titik awal pengganti: Halte UNJ 9 (Rawamangun)
             </button>
           )}
         </div>

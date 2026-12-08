@@ -45,10 +45,10 @@ test('buildKomaSanCsv melakukan escaping RFC-4180 dengan benar', () => {
       anonim: true,
       peran: 'mahasiswa',
       kategori: 'koreksi',
-      lokasiId: 'sfd-tower-a-ft',
-      lokasiTerkait: 'SFD Tower A FT',
+      lokasiId: 'gd-dewi-sartika',
+      lokasiTerkait: 'Gd. Dewi Sartika',
       catatanId: 'n-1',
-      pesan: 'Info "Lantai 6", kurang tepat\nMohon dicek',
+      pesan: 'Info "Lantai 2", kurang tepat\nMohon dicek',
       rating: null,
       createdAt: '2026-12-06T10:00:00.000Z',
       synced: true,
@@ -58,7 +58,7 @@ test('buildKomaSanCsv melakukan escaping RFC-4180 dengan benar', () => {
   ];
 
   const csv = buildKomaSanCsv(sample);
-  assert.ok(csv.includes('"Info ""Lantai 6"", kurang tepat\nMohon dicek"'));
+  assert.ok(csv.includes('"Info ""Lantai 2"", kurang tepat\nMohon dicek"'));
   assert.ok(csv.includes('"Anonim"'));
-  assert.ok(csv.includes('"SFD Tower A FT"'));
+  assert.ok(csv.includes('"Gd. Dewi Sartika"'));
 });

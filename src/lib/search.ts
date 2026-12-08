@@ -113,6 +113,16 @@ function scoreLocationMatch(lokasi: Lokasi, rawQuery: string): SearchResultItem 
     }
   }
 
+  // 4b. Cocok fakultas / unit atau deskripsi singkat
+  const normUnit = lokasi.fakultasUnit ? normalizeSearchText(lokasi.fakultasUnit) : '';
+  const normDesc = lokasi.deskripsi ? normalizeSearchText(lokasi.deskripsi) : '';
+  if (normUnit && (normUnit.includes(normQuery) || normUnit.includes(strippedQuery))) {
+    return { lokasi, score: 44, matchedText: strippedQuery };
+  }
+  if (normDesc && (normDesc.includes(normQuery) || normDesc.includes(strippedQuery))) {
+    return { lokasi, score: 40, matchedText: strippedQuery };
+  }
+
   // 5. Toleran salah ketik (jarak edit maks 1 untuk <=5 huruf, 2 untuk >5 huruf)
   const queryTokens = strippedQuery.split(' ').filter(Boolean);
   let bestDistance = Number.POSITIVE_INFINITY;

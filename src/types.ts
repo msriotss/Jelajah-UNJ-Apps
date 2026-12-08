@@ -25,10 +25,13 @@ export interface BubbleNote {
 export interface Lokasi {
   id: string;
   nama: string;
+  fakultasUnit: string | null;
   alias: string[];
   kategori: Kategori;
   subKategori: string | null;
   zona: Zona;
+  xPercent: number;
+  yPercent: number;
   mapX: number;
   mapY: number;
   lat: number | null;
@@ -52,6 +55,20 @@ export type AlmetPresetId = 'teal' | 'kuning' | 'teal-kuning';
 
 export type AlmetOpenMode = 'ditutup' | 'dibuka';
 
+export type HairVariantId = 1 | 2 | 3;
+
+export type AvatarExpression =
+  | 'ceria'
+  | 'datar'
+  | 'marah'
+  | 'nangis'
+  | 'senang'
+  | 'semangat'
+  | 'bingung'
+  | 'sedih'
+  | 'ngantuk'
+  | 'kedip';
+
 export interface UserProfile {
   onboardingDone: boolean;
   companion: CompanionId;
@@ -60,6 +77,8 @@ export interface UserProfile {
   almetPreset?: AlmetPresetId;
   almetOpenMode?: AlmetOpenMode;
   hasLanyard?: boolean;
+  hairVariant?: HairVariantId;
+  expression?: AvatarExpression;
   updatedAt: string;
 }
 
@@ -140,8 +159,16 @@ export interface CalibratedPoint {
   lat: number | null;
   lng: number | null;
   koordinatVerified: boolean;
+  xPercent?: number;
+  yPercent?: number;
   mapX?: number;
   mapY?: number;
+  nama?: string;
+  fakultasUnit?: string | null;
+  deskripsi?: string | null;
+  kategori?: Kategori;
+  subKategori?: string | null;
+  foto?: string | null;
   updatedAt: string;
 }
 

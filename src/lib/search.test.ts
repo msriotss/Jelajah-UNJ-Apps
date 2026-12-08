@@ -17,15 +17,15 @@ test('normalisasi dan pengabaian kata gedung/fakultas/kantin', () => {
   assert.equal(stripNoiseWords('kantin'), 'kantin');
 });
 
-test('contoh pencarian wajib berhasil (alias & salah ketik)', () => {
+test('contoh pencarian wajib berhasil (alias, fakultas/unit, & salah ketik)', () => {
   const cases: Array<[string, string]> = [
-    ['sfd', 'SFD'],
-    ['perpus', 'Perpustakaan UNJ'],
+    ['pustikom', 'PUSTIKOM'],
+    ['perpus', 'UPT Perpustakaan'],
     ['fmpa', 'FMIPA'],
-    ['kanbir', 'Kantin Biru'],
-    ['gds', 'Gedung Dewi Sartika'],
-    ['khd', 'Gedung Ki Hajar Dewantara'],
+    ['gds', 'Dewi Sartika'],
+    ['khd', 'Ki Hajar Dewantara'],
     ['mesjid', 'Masjid'],
+    ['teknik', 'FT'],
   ];
 
   for (const [query, expectedPrefix] of cases) {
@@ -39,14 +39,14 @@ test('contoh pencarian wajib berhasil (alias & salah ketik)', () => {
 });
 
 test('peringkat menempatkan cocok persis di atas mengandung kata kunci', () => {
-  const results = searchLocationsRanked(locations, { query: 'Kantin' });
-  assert.equal(results[0]?.lokasi.nama, 'Kantin');
+  const results = searchLocationsRanked(locations, { query: 'FIP' });
+  assert.equal(results[0]?.lokasi.nama, 'FIP');
 });
 
 test('sorotan bagian teks yang cocok', () => {
-  const parts = getHighlightParts('Kantin Biru', 'kantin biru');
+  const parts = getHighlightParts('Gd. Dewi Sartika', 'dewi sartika');
   assert.deepEqual(parts, [
-    { text: 'Kantin ', matched: false },
-    { text: 'Biru', matched: true },
+    { text: 'Gd. ', matched: false },
+    { text: 'Dewi Sartika', matched: true },
   ]);
 });

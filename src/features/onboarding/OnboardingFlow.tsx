@@ -43,10 +43,12 @@ export function OnboardingFlow({ initialProfile, onComplete }: OnboardingFlowPro
       onboardingDone: true,
       companion,
       outfit,
+      hairVariant: initialProfile.hairVariant ?? 1,
+      expression: initialProfile.expression ?? 'ceria',
       accentColor: initialProfile.accentColor ?? 'teal',
       almetPreset: initialProfile.almetPreset ?? 'teal',
-      almetOpenMode: initialProfile.almetOpenMode ?? 'dibuka',
-      hasLanyard: initialProfile.hasLanyard ?? true,
+      almetOpenMode: initialProfile.almetOpenMode ?? 'ditutup',
+      hasLanyard: initialProfile.hasLanyard ?? false,
       updatedAt: new Date().toISOString(),
     });
   };
@@ -70,13 +72,15 @@ export function OnboardingFlow({ initialProfile, onComplete }: OnboardingFlowPro
         {/* Header Bar Modern */}
         <header className="flex items-center justify-between gap-4 pb-5 border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-3">
-            <img
-              src="/assets/aistudio/LOGO_UNJ_2026_fd74be3e.png"
-              alt="Lambang Universitas Negeri Jakarta"
-              width={40}
-              height={40}
-              className="w-10 h-10 object-contain shrink-0"
-            />
+            <span className="w-10 h-10 rounded-xl overflow-hidden bg-[#FAF7ED] border border-[var(--border-subtle)] shrink-0 flex items-center justify-center shadow-[var(--shadow-soft)]">
+              <img
+                src="/assets/aistudio/Jelajah_UNJ_Campus_Map_Icon_eae5fe13.png"
+                alt="Logo Jelajah UNJ"
+                width={40}
+                height={40}
+                className="w-full h-full object-cover scale-[1.1]"
+              />
+            </span>
             <div>
               <span className="font-display text-lg font-extrabold text-[var(--text-primary)] block leading-tight tracking-tight">
                 Jelajah UNJ
@@ -164,67 +168,108 @@ export function OnboardingFlow({ initialProfile, onComplete }: OnboardingFlowPro
                       </div>
                     </div>
 
-                    {/* Kolom Kanan: Panggung Karakter Modern dengan Ilustrasi Chibi */}
-                    <div className="lg:col-span-6 relative rounded-[28px] border border-[var(--border-subtle)] overflow-hidden bg-gradient-to-br from-[#EAF5EB] via-[#F7F3E3] to-[#FFFDF8] dark:from-[#123320] dark:via-[#163C26] dark:to-[#0F2B1A] min-h-[280px] sm:min-h-[340px] p-5 sm:p-6 flex flex-col justify-between shadow-[var(--shadow-card)]">
+                    {/* Kolom Kanan: Panggung Karakter Chibi & Pratinjau Denah UNJ */}
+                    <div className="lg:col-span-6 relative rounded-[28px] border border-[var(--border-subtle)] overflow-hidden bg-[#F7F3E3] dark:bg-[#123320] min-h-[300px] sm:min-h-[360px] p-5 sm:p-6 flex flex-col justify-between gap-4 shadow-[var(--shadow-card)]">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[13px] font-semibold text-[var(--text-secondary)]">
-                          Pendamping Kampus A
+                        <span className="text-[13px] font-bold text-[var(--text-primary)]">
+                          Pendamping &amp; Denah Kampus A
                         </span>
-                        <span className="rounded-full bg-[var(--bg-surface)]/90 px-3 py-1 text-[12px] font-semibold text-[var(--text-primary)] shadow-sm">
-                          Ketuk karakter
+                        <span className="text-[12px] font-semibold text-[var(--text-secondary)]">
+                          Ketuk karakter untuk menyapa
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-3 my-auto pt-3 items-end">
-                        <motion.button
-                          type="button"
-                          whileHover={{ y: -4 }}
-                          whileTap={{ scale: 0.96 }}
-                          onClick={() => {
-                            setLandingBuddy('uno');
-                            setUnoTap((n) => n + 1);
-                          }}
-                          aria-label="Ketuk Uno untuk menyapa"
-                          className={`group rounded-3xl p-2.5 bg-white dark:bg-[#19452B] transition-all flex flex-col items-center gap-1.5 shadow-[var(--shadow-soft)] ${
-                            landingBuddy === 'uno'
-                              ? 'ring-2 ring-[var(--teal)]'
-                              : 'opacity-95 hover:opacity-100'
-                          }`}
-                        >
-                          <img
-                            src="/assets/aistudio/WhatsApp_Image_2026-12-07_at_4.15.35_PM_2c18dd56.jpeg"
-                            alt="Uno mengenakan jas almamater UNJ"
-                            className="w-28 h-28 sm:w-32 sm:h-32 object-contain rounded-2xl"
-                          />
-                          <span className="font-display text-sm font-bold text-[#0A331A] dark:text-[#FAF7ED]">
-                            Uno
-                          </span>
-                        </motion.button>
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch my-auto">
+                        <div className="sm:col-span-7 grid grid-cols-2 gap-2.5">
+                          <motion.button
+                            type="button"
+                            whileHover={{ y: -3 }}
+                            whileTap={{ scale: 0.96 }}
+                            onClick={() => {
+                              setLandingBuddy('uno');
+                              setUnoTap((n) => n + 1);
+                            }}
+                            aria-label="Ketuk Uno untuk menyapa"
+                            className={`rounded-2xl p-2.5 bg-white dark:bg-[#19452B] border transition-all flex flex-col items-center justify-between gap-1 shadow-[var(--shadow-soft)] cursor-pointer ${
+                              landingBuddy === 'uno'
+                                ? 'border-[var(--teal)] ring-2 ring-[var(--teal)]/35'
+                                : 'border-[var(--border-subtle)] opacity-95 hover:opacity-100'
+                            }`}
+                          >
+                            <div className="py-1 flex items-center justify-center">
+                              <CompanionAvatar
+                                companion="uno"
+                                outfit="almamater"
+                                hairVariant={initialProfile.hairVariant ?? 1}
+                                almetPreset={initialProfile.almetPreset}
+                                almetOpenMode={initialProfile.almetOpenMode ?? 'ditutup'}
+                                hasLanyard={false}
+                                expression={unoTap % 2 === 1 ? 'semangat' : 'ceria'}
+                                pose="sapa"
+                                showBackdrop={false}
+                                size={106}
+                                alt="Uno mengenakan blazer hijau tua dan celana hitam"
+                              />
+                            </div>
+                            <span className="font-display text-sm font-bold text-[#231F20] dark:text-[#FAF7ED]">
+                              Uno
+                            </span>
+                          </motion.button>
 
-                        <motion.button
-                          type="button"
-                          whileHover={{ y: -4 }}
-                          whileTap={{ scale: 0.96 }}
-                          onClick={() => {
-                            setLandingBuddy('jeje');
-                            setJejeTap((n) => n + 1);
-                          }}
-                          aria-label="Ketuk Jeje untuk menyapa"
-                          className={`group rounded-3xl p-2.5 bg-white dark:bg-[#19452B] transition-all flex flex-col items-center gap-1.5 shadow-[var(--shadow-soft)] ${
-                            landingBuddy === 'jeje'
-                              ? 'ring-2 ring-[var(--teal)]'
-                              : 'opacity-95 hover:opacity-100'
-                          }`}
-                        >
-                          <img
-                            src="/assets/aistudio/WhatsApp_Image_2026-12-07_at_4.18.42_PM_49b59a00.jpeg"
-                            alt="Jeje mengenakan jas almamater UNJ"
-                            className="w-28 h-28 sm:w-32 sm:h-32 object-contain rounded-2xl"
-                          />
-                          <span className="font-display text-sm font-bold text-[#0A331A] dark:text-[#FAF7ED]">
-                            Jeje
-                          </span>
-                        </motion.button>
+                          <motion.button
+                            type="button"
+                            whileHover={{ y: -3 }}
+                            whileTap={{ scale: 0.96 }}
+                            onClick={() => {
+                              setLandingBuddy('jeje');
+                              setJejeTap((n) => n + 1);
+                            }}
+                            aria-label="Ketuk Jeje untuk menyapa"
+                            className={`rounded-2xl p-2.5 bg-white dark:bg-[#19452B] border transition-all flex flex-col items-center justify-between gap-1 shadow-[var(--shadow-soft)] cursor-pointer ${
+                              landingBuddy === 'jeje'
+                                ? 'border-[var(--teal)] ring-2 ring-[var(--teal)]/35'
+                                : 'border-[var(--border-subtle)] opacity-95 hover:opacity-100'
+                            }`}
+                          >
+                            <div className="py-1 flex items-center justify-center">
+                              <CompanionAvatar
+                                companion="jeje"
+                                outfit="almamater"
+                                hairVariant={initialProfile.hairVariant ?? 1}
+                                almetPreset={initialProfile.almetPreset}
+                                almetOpenMode={initialProfile.almetOpenMode ?? 'ditutup'}
+                                hasLanyard={false}
+                                expression={jejeTap % 2 === 1 ? 'semangat' : 'ceria'}
+                                pose="sapa"
+                                showBackdrop={false}
+                                size={106}
+                                alt="Jeje mengenakan blazer hijau tua dan pita hijau"
+                              />
+                            </div>
+                            <span className="font-display text-sm font-bold text-[#231F20] dark:text-[#FAF7ED]">
+                              Jeje
+                            </span>
+                          </motion.button>
+                        </div>
+
+                        <div className="sm:col-span-5 rounded-2xl border border-[var(--border-subtle)] bg-[#136629] overflow-hidden shadow-[var(--shadow-soft)] flex flex-col justify-between">
+                          <div className="relative flex-1 min-h-[150px] overflow-hidden">
+                            <img
+                              src="/assets/aistudio/UNJ_Campus_Illustrated_Map_30c61720.png"
+                              alt="Pratinjau Denah Kampus A UNJ"
+                              draggable={false}
+                              className="w-full h-full object-cover object-center select-none pointer-events-none"
+                            />
+                          </div>
+                          <div className="bg-[var(--bg-surface)] px-2.5 py-2 border-t border-[var(--border-subtle)]">
+                            <div className="font-display text-[12px] font-bold text-[var(--text-primary)] leading-tight">
+                              Denah Kampus A
+                            </div>
+                            <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+                              35 titik &amp; rute jalan kaki
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -285,10 +330,11 @@ export function OnboardingFlow({ initialProfile, onComplete }: OnboardingFlowPro
                           <CompanionAvatar
                             companion={id}
                             outfit={outfit}
+                            hairVariant={initialProfile.hairVariant ?? 1}
                             almetPreset={initialProfile.almetPreset}
                             almetOpenMode={initialProfile.almetOpenMode}
                             hasLanyard={initialProfile.hasLanyard}
-                            expression={active ? 'kedip' : 'senang'}
+                            expression={active ? 'ceria' : 'senang'}
                             pose={active ? 'sapa' : 'santai'}
                             size={96}
                             className="mb-3"
@@ -319,10 +365,11 @@ export function OnboardingFlow({ initialProfile, onComplete }: OnboardingFlowPro
                     <CompanionAvatar
                       companion={companion}
                       outfit={outfit}
+                      hairVariant={initialProfile.hairVariant ?? 1}
                       almetPreset={initialProfile.almetPreset}
                       almetOpenMode={initialProfile.almetOpenMode}
                       hasLanyard={initialProfile.hasLanyard}
-                      expression="semangat"
+                      expression="ceria"
                       pose="sapa"
                       interactive
                       size={132}

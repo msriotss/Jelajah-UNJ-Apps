@@ -90,14 +90,14 @@ const KEUNGGULAN = [
 
 function buildSampleCampusWalkRoute(locations: Lokasi[], walkGraph: WalkGraph): LatLngPoint[] {
   const affine = computeAffineTransform(locations);
-  const halte = locations.find((l) => l.id === 'halte-unj-rawamangun');
-  const sfd = locations.find((l) => l.id === 'sfd-tower-a-ft') ?? locations[0];
+  const fip = locations.find((l) => l.id === 'fip');
+  const ftTengah = locations.find((l) => l.id === 'gd-ft') ?? locations[0];
 
-  if (affine.matrix && halte && sfd) {
+  if (affine.matrix && fip && ftTengah) {
     const res = computeIllustratedRoute(
       walkGraph,
-      { x: halte.mapX, y: halte.mapY },
-      sfd,
+      { x: fip.mapX, y: fip.mapY },
+      ftTengah,
       affine.matrix.metersPerMapUnit,
     );
     if (res.ok && res.points.length >= 2) {
@@ -107,13 +107,13 @@ function buildSampleCampusWalkRoute(locations: Lokasi[], walkGraph: WalkGraph): 
     }
   }
 
-  // Fallback realistis menyusuri tepi Jl. Rawamangun Muka -> gerbang -> SFD
-  const halteFallback = INITIAL_LOCATIONS.find((l) => l.id === 'halte-unj-rawamangun');
-  const sfdFallback = INITIAL_LOCATIONS.find((l) => l.id === 'sfd-tower-a-ft');
-  const startLat = halte?.lat ?? halteFallback?.lat ?? -6.19471;
-  const startLng = halte?.lng ?? halteFallback?.lng ?? 106.87815;
-  const endLat = sfd?.lat ?? sfdFallback?.lat ?? -6.19492;
-  const endLng = sfd?.lng ?? sfdFallback?.lng ?? 106.87948;
+  // Fallback realistis menyusuri tepi Jl. Rawamangun -> menuju Gedung FT
+  const fipFallback = INITIAL_LOCATIONS.find((l) => l.id === 'fip');
+  const ftFallback = INITIAL_LOCATIONS.find((l) => l.id === 'gd-ft');
+  const startLat = fip?.lat ?? fipFallback?.lat ?? -6.19471;
+  const startLng = fip?.lng ?? fipFallback?.lng ?? 106.87815;
+  const endLat = ftTengah?.lat ?? ftFallback?.lat ?? -6.19492;
+  const endLng = ftTengah?.lng ?? ftFallback?.lng ?? 106.87948;
 
   return [
     { lat: startLat, lng: startLng },
